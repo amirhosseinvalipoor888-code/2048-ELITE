@@ -171,22 +171,24 @@ private fun checkersChooseMove(board: List<Draught?>, moves: List<DraughtMove>):
     fun evaluate(b: List<Draught?>): Int = b.indices.sumOf { i ->
         val p = b[i] ?: return@sumOf 0
         val advance = if (p.side == 2) (7 - i / 8) else i / 8
-        (if (p.king) 175 else 100) + advance * 3 + if (i / 8 in 2..5 && i % 8 in 2..5) 5 else 0
-            .let { if (p.side == 2) it else -it }
+        val value = (if (p.king) 175 else 100) + advance * 3 +
+            (if (i / 8 in 2..5 && i % 8 in 2..5) 5 else 0)
+        if (p.side == 2) value else -value
     }
-    fun search(b: List<Draught?>, side: Int, depth: Int, alphaIn: Int, betaIn: Int): Int {
+    fun search(b: List<Draught?>, side: Int, depth: Int, alphaIn: Int, betaIn: Int, forcedFrom: Int = -1): Int {
         val winner = checkersWinner(b)
         if (winner != 0) return if (winner == 2) 10000 + depth else -10000 - depth
-        if (depth == 0) return evaluate(b)
-        val options = checkersLegalMoves(b, side)
+        if (depth == 0 && forcedFrom < 0) return evaluate(b)
+        val options = checkersLegalMoves(b, side, forcedFrom)
         if (options.isEmpty()) return if (side == 2) -10000 else 10000
-        var alpha = alphaIn; var beta = betaIn
+        var alpha = alphaIn
+        var beta = betaIn
         if (side == 2) {
             var best = Int.MIN_VALUE
             for (m in options) {
                 val (next, more) = checkersApply(b, m)
-                val value = if (more) searchForced(next, side, m.to, depth, alpha, beta)
-                    else search(next, 1, depth - 1, alpha, beta)
+                val value = search(next, if (more) side else 1, if (more) depth else depth - 1,
+                    alpha, beta, if (more) m.to else -1)
                 best = maxOf(best, value); alpha = maxOf(alpha, best)
                 if (alpha >= beta) break
             }
@@ -195,25 +197,17 @@ private fun checkersChooseMove(board: List<Draught?>, moves: List<DraughtMove>):
             var best = Int.MAX_VALUE
             for (m in options) {
                 val (next, more) = checkersApply(b, m)
-                val value = if (more) searchForced(next, side, m.to, depth, alpha, beta)
-                    else search(next, 2, depth - 1, alpha, beta)
+                val value = search(next, if (more) side else 2, if (more) depth else depth - 1,
+                    alpha, beta, if (more) m.to else -1)
                 best = minOf(best, value); beta = minOf(beta, best)
                 if (alpha >= beta) break
             }
             return best
         }
     }
-    fun dummy() = 0
-    // Captures are evaluated as complete turns, including every forced jump.
-    fun rootScore(move: DraughtMove): Int {
+    return moves.maxByOrNull { move ->
         val (next, more) = checkersApply(board, move)
-        return if (more) {
-            val continuation = checkersMoves(next, move.to).filter { it.capture >= 0 }
-            continuation.maxOfOrNull { cont ->
-                val (after, again) = checkersApply(next, cont)
-                if (again) evaluate(after) else search(after, 1, 3, Int.MIN_VALUE, Int.MAX_VALUE)
-            } ?: evaluate(next)
-        } else search(next, 1, 3, Int.MIN_VALUE, Int.MAX_VALUE)
+        search(next, if (more) 2 else 1, if (more) 3 else 2,
+            Int.MIN_VALUE, Int.MAX_VALUE, if (more) move.to else -1)
     }
-    return moves.maxByOrNull { rootScore(it) }
 }
