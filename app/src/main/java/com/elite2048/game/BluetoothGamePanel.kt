@@ -7,7 +7,7 @@ import android.content.Intent
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.*\nimport androidx.compose.foundation.background\nimport androidx.compose.foundation.border\nimport androidx.compose.ui.draw.clip\nimport androidx.compose.ui.graphics.Color\nimport androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
@@ -49,7 +49,7 @@ internal fun BluetoothGamePanel(onRole: (Int) -> Unit = {}) {
         if (!bluetoothPermissionGranted()) permissionLauncher.launch(permissions)
     }
 
-    Column(Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
+    Column(Modifier.fillMaxWidth().padding(vertical = 8.dp).clip(RoundedCornerShape(18.dp))\n        .background(Color(0xAA111722)).border(1.dp, Color(0x447CE8E0), RoundedCornerShape(18.dp)).padding(12.dp)) {
         Text("LOCAL MULTIPLAYER", color = androidx.compose.ui.graphics.Color(0xFF8EEAD3))
         Text(
             status,
