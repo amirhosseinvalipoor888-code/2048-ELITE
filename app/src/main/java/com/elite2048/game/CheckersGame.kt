@@ -101,10 +101,11 @@ internal fun CheckersGame() {
             else -> message
         }, color = Color(0xFF9FB6D8), modifier = Modifier.padding(8.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            FilterChip(selected = vsBot, onClick = { vsBot = true; reset() }, label = { Text("Vs AI") })
-            FilterChip(selected = !vsBot, onClick = { vsBot = false; reset() }, label = { Text("2 Players") })
+            FilterChip(selected = vsBot && bluetoothRole==0, onClick = { bluetoothRole=0;vsBot = true; reset() }, label = { Text("Vs AI") })
+            FilterChip(selected = !vsBot && bluetoothRole==0, onClick = { bluetoothRole=0;vsBot = false; reset() }, label = { Text("2 Players") })
             AssistChip(onClick = { reset() }, label = { Text("New game") })
         }
+        BluetoothGamePanel { role -> bluetoothRole=role;vsBot=false;selected=-1;reset() }
         Spacer(Modifier.height(12.dp))
         Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Color(0xFF19233A)).padding(5.dp)) {
             for (r in 0..7) Row {
