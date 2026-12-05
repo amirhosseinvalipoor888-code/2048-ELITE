@@ -8,6 +8,7 @@ import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.*
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.ui.draw.clip
@@ -55,7 +56,7 @@ internal fun BluetoothGamePanel(onRole: (Int) -> Unit = {}) {
     }
 
     Column(Modifier.fillMaxWidth().padding(vertical = 8.dp).clip(RoundedCornerShape(18.dp))
-        .background(Color(0xAA111722)).border(1.dp, Color(0x447CE8E0), RoundedCornerShape(18.dp)).padding(12.dp)) {
+        .background(Brush.linearGradient(listOf(Color(0xDD172532),Color(0xCC0A111C),Color(0xDD171323)))).border(1.dp, Brush.linearGradient(listOf(Color(0x8879F5ED),Color(0x445C6C9C),Color(0x668D65FF))), RoundedCornerShape(18.dp)).padding(14.dp)) {
         Text("LOCAL MULTIPLAYER", color = androidx.compose.ui.graphics.Color(0xFF8EEAD3))
         Text(
             status,
@@ -76,6 +77,8 @@ internal fun BluetoothGamePanel(onRole: (Int) -> Unit = {}) {
             )
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedButton(
+                    colors = ButtonDefaults.outlinedButtonColors(contentColor = Color(0xFFDCCBFF)),
+                    border = androidx.compose.foundation.BorderStroke(1.dp, Color(0x887D77A8)),
                     onClick = {
                         onRole(1)
                         hostAddresses = BluetoothMusicSync.localIpv4Addresses()
