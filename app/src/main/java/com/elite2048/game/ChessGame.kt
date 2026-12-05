@@ -14,6 +14,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.delay
+import org.json.JSONObject
 
 private data class CP(val side:Int,val kind:Char)
 private data class CM(val from:Int,val to:Int,val promotion:Char='Q',val ep:Boolean=false,val castle:Boolean=false)
@@ -97,32 +98,56 @@ private fun chessBot(s:CS):CM? {
 }
 private fun chessName(p:CP?):String=when(p?.kind){'K'->"♚";'Q'->"♛";'R'->"♜";'B'->"♝";'N'->"♞";'P'->"♟";else->""}
 
+private fun chessToJson(s:CS):String {
+ val board=s.b.joinToString("") { p -> if(p==null) ".." else "${p.side}${p.kind}" }
+ return JSONObject().put("type","game_chess_state").put("board",board).put("turn",s.turn)
+  .put("wk",s.wk).put("wq",s.wq).put("bk",s.bk).put("bq",s.bq).put("ep",s.ep).toString()
+}
+private fun chessFromJson(raw:String):CS? = runCatching {
+ val j=JSONObject(raw); val b=j.getString("board")
+ require(b.length==128)
+ val pieces=(0 until 64).map { i -> val v=b.substring(i*2,i*2+2); if(v=="..") null else CP(v[0].digitToInt(),v[1]) }
+ CS(pieces,j.getInt("turn"),j.optBoolean("wk"),j.optBoolean("wq"),j.optBoolean("bk"),j.optBoolean("bq"),j.optInt("ep",-1))
+}.getOrNull()
+
 @Composable
 internal fun ChessGame(){
  var state by remember{mutableStateOf(chessStart())};var selected by remember{mutableIntStateOf(-1)}
  var vsAi by remember{mutableStateOf(true)};var busy by remember{mutableStateOf(false)}
+ var bluetoothRole by remember{mutableIntStateOf(0)}
+ var incomingState by remember{mutableStateOf("")}
+ DisposableEffect(Unit) {
+  BluetoothMusicSync.setGameListener { incomingState = it }
+  onDispose { BluetoothMusicSync.setGameListener(null) }
+ }
+ LaunchedEffect(incomingState) {
+  if(incomingState.isNotBlank()) chessFromJson(incomingState)?.let { remote ->
+   if(remote.turn != state.turn) { state=remote; selected=-1; busy=false }
+  }
+ }
  val legal=remember(state){chessLegal(state)}
  val targets=legal.filter{it.from==selected}
  val terminal=legal.isEmpty()
  val status=when{terminal&&chessCheck(state,state.turn)->if(state.turn==1)"Checkmate — AI wins" else "Checkmate — White wins";terminal->"Stalemate — draw";chessCheck(state,state.turn)->"Check!";state.turn==1->"White to move";else->"Black to move"}
  fun reset(){state=chessStart();selected=-1;busy=false}
- fun play(m:CM){state=chessApply(state,m);selected=-1}
- LaunchedEffect(state,vsAi){if(vsAi&&state.turn==2&&chessLegal(state).isNotEmpty()){busy=true;delay(220);chessBot(state)?.let{play(it)};busy=false}}
+ fun play(m:CM){state=chessApply(state,m);selected=-1;if(bluetoothRole!=0) BluetoothMusicSync.sendGame(chessToJson(state))}
+ LaunchedEffect(state,vsAi,bluetoothRole){if(bluetoothRole==0&&vsAi&&state.turn==2&&chessLegal(state).isNotEmpty()){busy=true;delay(220);chessBot(state)?.let{play(it)};busy=false}}
  Column(Modifier.fillMaxSize().padding(12.dp),horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.Center){
   Text("CHESS",color=Color.White,fontSize=24.sp,fontWeight=FontWeight.Black,letterSpacing=3.sp)
   Text(if(busy)"AI is thinking…" else status,color=Color(0xFF9FB6D8),modifier=Modifier.padding(7.dp))
-  Row(horizontalArrangement=Arrangement.spacedBy(8.dp)){FilterChip(selected=vsAi,onClick={vsAi=true;reset()},label={Text("Vs AI")});FilterChip(selected=!vsAi,onClick={vsAi=false;reset()},label={Text("2 Players")});AssistChip(onClick={::reset},label={Text("New game")})}
+  Row(horizontalArrangement=Arrangement.spacedBy(8.dp)){FilterChip(selected=vsAi&&bluetoothRole==0,onClick={bluetoothRole=0;vsAi=true;reset()},label={Text("Vs AI")});FilterChip(selected=!vsAi&&bluetoothRole==0,onClick={bluetoothRole=0;vsAi=false;reset()},label={Text("2 Players")});AssistChip(onClick={::reset},label={Text("New game")})}
+  BluetoothGamePanel { role -> bluetoothRole=role;vsAi=false;selected=-1 }
   Spacer(Modifier.height(10.dp))
   Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Color(0xFF17233A)).padding(4.dp)){
    for(r in 0..7)Row{for(c in 0..7){val i=r*8+c;val p=state.b[i];val target=targets.any{it.to==i}
     Box(Modifier.weight(1f).aspectRatio(1f).padding(1.dp).clip(RoundedCornerShape(4.dp))
      .background(when{selected==i->Color(0xFF438B9B);target->Color(0xFF557E67);(r+c)%2==0->Color(0xFFE7DDC8);else->Color(0xFF65748C)})
-     .clickable(enabled=!busy&&!terminal&&(!vsAi||state.turn==1)){val m=targets.firstOrNull{it.to==i};if(m!=null)play(m)else if(p?.side==state.turn)selected=i},
+     .clickable(enabled=!busy&&!terminal&&(if(bluetoothRole==0) (!vsAi||state.turn==1) else state.turn==bluetoothRole)){val m=targets.firstOrNull{it.to==i};if(m!=null)play(m)else if(p?.side==state.turn)selected=i},
       contentAlignment=Alignment.Center){Text(chessName(p),fontSize=if(p?.kind=='P')25.sp else 31.sp,color=if(p?.side==1)Color(0xFF202632)else Color(0xFFFFF5E5))}
    }}
   }
   Spacer(Modifier.height(10.dp))
   Text("Legal moves • check • checkmate • castling • en passant • queen promotion",color=Color(0xFF8293B5),fontSize=9.sp)
-  Text("Offline tactical AI • standard chess rules",color=Color(0xFF8293B5),fontSize=9.sp)
+  Text(if(bluetoothRole!=0) "Bluetooth match • Host = White • Joined phone = Black" else "Offline tactical AI • standard chess rules",color=Color(0xFF8293B5),fontSize=9.sp)
  }
 }
