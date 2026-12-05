@@ -14,10 +14,21 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.delay
+import org.json.JSONObject
 
 private data class Draught(val side: Int, val king: Boolean = false)
 private data class DraughtMove(val from: Int, val to: Int, val capture: Int = -1)
 private data class DraughtState(val board: List<Draught?>, val side: Int)
+
+private fun checkersToJson(board:List<Draught?>,side:Int,forced:Int):String {
+ val encoded=board.joinToString("") { p -> if(p==null) ".." else "${p.side}${if(p.king) 1 else 0}" }
+ return JSONObject().put("type","game_checkers_state").put("board",encoded).put("side",side).put("forced",forced).toString()
+}
+private fun checkersFromJson(raw:String):Triple<List<Draught?>,Int,Int>?=runCatching {
+ val j=JSONObject(raw);val encoded=j.getString("board");require(encoded.length==128)
+ val b=(0 until 64).map{i->val v=encoded.substring(i*2,i*2+2);if(v=="..")null else Draught(v[0].digitToInt(),v[1]=='1')}
+ Triple(b,j.getInt("side"),j.optInt("forced",-1))
+}.getOrNull()
 
 @Composable
 internal fun CheckersGame() {
@@ -28,13 +39,25 @@ internal fun CheckersGame() {
     var vsBot by remember { mutableStateOf(true) }
     var thinking by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf("Your turn — Dark") }
+    var bluetoothRole by remember { mutableIntStateOf(0) }
+    var incomingState by remember { mutableStateOf("") }
+    DisposableEffect(Unit) {
+        BluetoothMusicSync.setGameListener { incomingState = it }
+        onDispose { BluetoothMusicSync.setGameListener(null) }
+    }
+    LaunchedEffect(incomingState) {
+        if(incomingState.isNotBlank()) checkersFromJson(incomingState)?.let { remote ->
+            board=remote.first;turn=remote.second;locked=remote.third;selected=locked
+            thinking=false
+        }
+    }
     val moves = remember(board, turn, locked) { checkersLegalMoves(board, turn, locked) }
     val selectedMoves = moves.filter { it.from == selected }
     val winner = remember(board) { checkersWinner(board) }
 
     fun reset() {
         board = checkersStart(); selected = -1; turn = 1; locked = -1
-        thinking = false; message = if (vsBot) "Your turn — Dark" else "Dark moves first"
+        thinking = false; message = if (vsBot && bluetoothRole==0) "Your turn — Dark" else "Dark moves first"
     }
     fun apply(move: DraughtMove) {
         val next = board.toMutableList()
@@ -52,8 +75,9 @@ internal fun CheckersGame() {
             message = if (piece.side == 1) "Continue your capture" else "AI is continuing its capture…"
         } else {
             locked = -1; selected = -1; turn = 3 - piece.side
-            message = if (turn == 1) "Your turn — Dark" else if (vsBot) "AI is thinking…" else "Light moves"
+            message = if (turn == 1) "Your turn — Dark" else if (vsBot && bluetoothRole==0) "AI is thinking…" else "Light moves"
         }
+        if(bluetoothRole!=0) BluetoothMusicSync.sendGame(checkersToJson(board,turn,locked))
     }
 
     LaunchedEffect(board, turn, locked, vsBot, winner) {
@@ -91,7 +115,7 @@ internal fun CheckersGame() {
                     Box(Modifier.weight(1f).aspectRatio(1f).padding(1.dp).clip(RoundedCornerShape(5.dp))
                         .background(when { selected == i -> Color(0xFF397E9D); target -> Color(0xFF496C63)
                             (r + c) % 2 == 1 -> Color(0xFF52617B); else -> Color(0xFFE0D9C9) })
-                        .clickable(enabled = winner == 0 && !thinking && (!vsBot || turn == 1)) {
+                        .clickable(enabled = winner == 0 && !thinking && (if(bluetoothRole==0) (!vsBot || turn == 1) else turn==bluetoothRole)) {
                             val chosen = selectedMoves.firstOrNull { it.to == i }
                             if (chosen != null) apply(chosen)
                             else if (piece?.side == turn && (locked == -1 || locked == i)) selected = i
@@ -108,7 +132,7 @@ internal fun CheckersGame() {
             }
         }
         Spacer(Modifier.height(12.dp))
-        Text(if (vsBot) "Offline AI • mandatory captures • multi-jumps • kings" else "Local 2-player • mandatory captures • multi-jumps • kings",
+        Text(if (bluetoothRole!=0) "Bluetooth multiplayer • forced captures • multi-jumps • kings" else if (vsBot) "Offline AI • mandatory captures • multi-jumps • kings" else "Local 2-player • mandatory captures • multi-jumps • kings",
             color = Color(0xFF8293B5), fontSize = 10.sp)
     }
 }
