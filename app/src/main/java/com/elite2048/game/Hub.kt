@@ -1,6 +1,11 @@
 package com.elite2048.game
 
+import android.Manifest
+import android.bluetooth.BluetoothAdapter
+import android.bluetooth.BluetoothDevice
+import android.content.Intent
 import android.media.MediaPlayer
+import android.os.Build
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -320,6 +325,25 @@ private fun ConnectFourGame() {
 @Composable
 private fun LocalMusicPlayer() {
     val context=LocalContext.current
+    val adapter=remember{BluetoothAdapter.getDefaultAdapter()}
+    var btStatus by remember{mutableStateOf("Not connected")}
+    var pairedDevices by remember{mutableStateOf(emptyList<BluetoothDevice>())}
+    var showBtDevices by remember{mutableStateOf(false)}
+    var incomingBt by remember{mutableStateOf("")}
+    val btPermissions=if(Build.VERSION.SDK_INT>=31) arrayOf(Manifest.permission.BLUETOOTH_CONNECT,Manifest.permission.BLUETOOTH_SCAN) else emptyArray()
+    val btPermissionLauncher=rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()){result->
+        if(result.values.all{it}) pairedDevices=runCatching{adapter?.bondedDevices?.toList()?: emptyList()}.getOrDefault(emptyList())
+        else btStatus="Bluetooth permission was not granted"
+    }
+    fun requestBluetooth(){
+        if(adapter==null){btStatus="This device has no Bluetooth adapter";return}
+        if(Build.VERSION.SDK_INT>=31&&btPermissions.any{context.checkSelfPermission(it)!=android.content.pm.PackageManager.PERMISSION_GRANTED}) btPermissionLauncher.launch(btPermissions)
+        else pairedDevices=runCatching{adapter.bondedDevices.toList()}.getOrDefault(emptyList())
+    }
+    DisposableEffect(Unit){
+        BluetoothMusicSync.setCommandListener{incomingBt=it}
+        onDispose{BluetoothMusicSync.close()}
+    }
     val prefs=remember{context.getSharedPreferences("elite_music",0)}
     val tracks=remember{mutableStateListOf<Uri>().also{list->
         runCatching{val arr=org.json.JSONArray(prefs.getString("playlist_json","[]")?:"[]");for(i in 0 until arr.length())list.add(Uri.parse(arr.getString(i)))}
@@ -346,10 +370,11 @@ private fun LocalMusicPlayer() {
         }
     }
     fun savePlaylist(){val arr=org.json.JSONArray();tracks.forEach{arr.put(it.toString())};prefs.edit().putString("playlist_json",arr.toString()).putInt("track_index",index).apply()}
-    fun playIndex(target:Int,autoplay:Boolean=true){
+    fun playIndex(target:Int,autoplay:Boolean=true,broadcast:Boolean=true){
         if(tracks.isEmpty())return
         val safe=((target%tracks.size)+tracks.size)%tracks.size
         index=safe;savePlaylist();player?.release();player=null;playing=false;loading=true;position=0;duration=0;error=null
+        if(broadcast) BluetoothMusicSync.send(org.json.JSONObject().put("type","play").put("index",safe).put("position",0).toString())
         try{
             val p=MediaPlayer();player=p;p.setDataSource(context,tracks[safe])
             p.setOnPreparedListener{mp->duration=mp.duration.coerceAtLeast(0);loading=false;if(autoplay){mp.start();playing=true}}
@@ -357,6 +382,17 @@ private fun LocalMusicPlayer() {
             p.setOnErrorListener{_,_,_->loading=false;playing=false;error="This audio format could not be played.";true}
             p.prepareAsync()
         }catch(_:Exception){loading=false;error="Could not open this track."}
+    }
+    LaunchedEffect(incomingBt){
+        if(incomingBt.isNotBlank()) runCatching {
+            val cmd=org.json.JSONObject(incomingBt)
+            when(cmd.optString("type")){
+                "play" -> playIndex(cmd.optInt("index",0),true,false)
+                "pause" -> {player?.pause();playing=false}
+                "resume" -> {player?.start();playing=true}
+                "seek" -> {val pos=cmd.optInt("position",0);player?.seekTo(pos);position=pos}
+            }
+        }
     }
     LaunchedEffect(player,playing){while(player!=null&&playing){if(!dragging)position=runCatching{player?.currentPosition?:0}.getOrDefault(0);delay(400)}}
     DisposableEffect(Unit){onDispose{player?.release();player=null}}
@@ -379,7 +415,7 @@ private fun LocalMusicPlayer() {
                 color=Color(0xFF9AABC8),fontSize=10.sp,letterSpacing=1.5.sp,modifier=Modifier.padding(top=6.dp))
             Spacer(Modifier.height(18.dp))
             Slider(value=if(duration>0)position.toFloat().coerceIn(0f,duration.toFloat()) else 0f,
-                onValueChange={dragging=true;position=it.toInt()},onValueChangeFinished={runCatching{player?.seekTo(position)};dragging=false},
+                onValueChange={dragging=true;position=it.toInt()},onValueChangeFinished={runCatching{player?.seekTo(position)};BluetoothMusicSync.send(org.json.JSONObject().put("type","seek").put("position",position).toString());dragging=false},
                 valueRange=0f..duration.coerceAtLeast(1).toFloat(),enabled=duration>0,
                 colors=SliderDefaults.colors(thumbColor=Color(0xFF8EEAD3),activeTrackColor=Color(0xFF55CDB1),inactiveTrackColor=Color(0x557F9BB0)))
             Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween){
@@ -390,7 +426,7 @@ private fun LocalMusicPlayer() {
                 TextButton(onClick={shuffle=!shuffle}){Text(if(shuffle)"SHUFFLE ON" else "SHUFFLE",color=if(shuffle)Color(0xFF8EEAD3) else Color(0xFF9AABC8),fontSize=9.sp)}
                 Surface(onClick={if(tracks.size>1)playIndex(if(shuffle)kotlin.random.Random.nextInt(tracks.size) else index-1)},enabled=tracks.size>1,
                     shape=RoundedCornerShape(18.dp),color=Color(0x333FFFFFF)){Box(Modifier.size(42.dp),contentAlignment=Alignment.Center){Text("◀|",color=Color.White,fontSize=15.sp)}}
-                Surface(onClick={if(player==null){if(current!=null)playIndex(index)}else if(playing){player?.pause();playing=false}else{player?.start();playing=true}},
+                Surface(onClick={if(player==null){if(current!=null)playIndex(index)}else if(playing){player?.pause();playing=false;BluetoothMusicSync.send("{\"type\":\"pause\"}")}else{player?.start();playing=true;BluetoothMusicSync.send("{\"type\":\"resume\"}")}},
                     enabled=current!=null&&!loading,shape=RoundedCornerShape(23.dp),color=Color(0xFF69D8BD),border=androidx.compose.foundation.BorderStroke(1.dp,Color(0x88FFFFFF))){
                     Box(Modifier.size(62.dp),contentAlignment=Alignment.Center){Text(if(playing)"Ⅱ" else "▶",color=Color(0xFF102A30),fontSize=25.sp,fontWeight=FontWeight.Black)}
                 }
@@ -406,6 +442,24 @@ private fun LocalMusicPlayer() {
                 OutlinedButton(onClick={player?.let{runCatching{it.pause();it.seekTo(0)};playing=false;position=0}},enabled=player!=null,
                     shape=RoundedCornerShape(15.dp),border=androidx.compose.foundation.BorderStroke(1.dp,Color(0x44FFFFFF))){Text("Reset",color=Color.White)}
             }
+        }
+        Spacer(Modifier.height(12.dp))
+        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(Color(0x332D4560)).padding(12.dp)){
+            Text("BLUETOOTH MUSIC SYNC",color=Color(0xFF8EEAD3),fontSize=11.sp,fontWeight=FontWeight.Bold,letterSpacing=1.2.sp)
+            Text(btStatus,color=Color(0xFFB7C7DA),fontSize=11.sp,modifier=Modifier.padding(top=4.dp,bottom=8.dp))
+            Row(horizontalArrangement=Arrangement.spacedBy(8.dp)){
+                OutlinedButton(onClick={requestBluetooth();if(adapter!=null&&(Build.VERSION.SDK_INT<31||btPermissions.all{context.checkSelfPermission(it)==android.content.pm.PackageManager.PERMISSION_GRANTED}))BluetoothMusicSync.host(adapter){btStatus=it}},modifier=Modifier.weight(1f)){Text("Host session",color=Color.White,fontSize=11.sp)}
+                OutlinedButton(onClick={requestBluetooth();showBtDevices=true},modifier=Modifier.weight(1f)){Text("Connect device",color=Color.White,fontSize=11.sp)}
+            }
+            Text("Both phones must be paired and use the same playlist order. Bluetooth syncs controls, not audio files.",color=Color(0xFF8195AE),fontSize=9.sp,modifier=Modifier.padding(top=7.dp))
+        }
+        if(showBtDevices){
+            AlertDialog(onDismissRequest={showBtDevices=false},title={Text("Paired devices")},
+                text={Column{if(pairedDevices.isEmpty())Text("No paired devices. Pair the phones in Android Bluetooth settings, then return here.") else pairedDevices.forEach{device->
+                    TextButton(onClick={if(adapter!=null){BluetoothMusicSync.connect(device){btStatus=it};btStatus="Connecting to "+(device.name?: "device")};showBtDevices=false}){Text(device.name?:device.address)}
+                }}},
+                confirmButton={TextButton(onClick={showBtDevices=false}){Text("Close")}},
+                dismissButton={TextButton(onClick={context.startActivity(Intent(android.provider.Settings.ACTION_BLUETOOTH_SETTINGS))}){Text("Bluetooth settings")}})
         }
         if(tracks.isNotEmpty()){
             Spacer(Modifier.height(12.dp))
