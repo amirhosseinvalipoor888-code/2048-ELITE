@@ -12,6 +12,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.foundation.border
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -118,6 +120,12 @@ internal fun BackgammonGame(){
   if(bluetoothRole!=0&&s.turn!=bluetoothRole)return
   if(s.dice.isEmpty()){s=bgRoll(s);publish()}
  }
+ LaunchedEffect(s.dice,s.turn,bluetoothRole,ai){
+  if(bluetoothRole!=0 && s.dice.isNotEmpty() && legal.isEmpty()){
+   delay(350)
+   if(s.dice.isNotEmpty() && bgAvailable(s).isEmpty()) finish()
+  }
+ }
  LaunchedEffect(s,ai,bluetoothRole){
   if(bluetoothRole==0&&ai&&s.turn==2&&s.offB<15){
    if(s.dice.isEmpty()){delay(300);roll()}
@@ -132,7 +140,7 @@ internal fun BackgammonGame(){
    FilterChip(selected=ai&&bluetoothRole==0,onClick={bluetoothRole=0;ai=true;s=bgInitial();selected= -9},label={Text("Vs AI")})
    FilterChip(selected=!ai&&bluetoothRole==0,onClick={bluetoothRole=0;ai=false;s=bgInitial();selected= -9},label={Text("2 Players")})
   }
-  BluetoothGamePanel{role->bluetoothRole=role;ai=false;s=bgInitial();selected= -9}
+  BluetoothGamePanel(onConnected={publish()}){role->bluetoothRole=role;ai=false;s=bgInitial();selected= -9}
   Spacer(Modifier.height(6.dp))
   Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceEvenly,verticalAlignment=Alignment.CenterVertically){
    Text("YOU "+s.offW+"/15",color=Color(0xFFF3D6A0))
@@ -140,7 +148,7 @@ internal fun BackgammonGame(){
    Text("OPPONENT "+s.offB+"/15",color=Color(0xFFE5A5A5))
   }
   Spacer(Modifier.height(8.dp))
-  Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(Color(0xFF151B25)).padding(8.dp)){
+  Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(Brush.verticalGradient(listOf(Color(0xFF263B49),Color(0xFF101722),Color(0xFF080D15)))).border(1.dp,Color(0x557CE8E0),RoundedCornerShape(18.dp)).padding(8.dp)){
    Row(horizontalArrangement=Arrangement.spacedBy(3.dp)){for(i in 12..17)BgPoint(i,s.points[i],selected,legal,targets){idx->val move=targets.firstOrNull{it.to==idx};if(move!=null)play(move)else selected=idx}}
    Spacer(Modifier.height(5.dp))
    Row(horizontalArrangement=Arrangement.spacedBy(3.dp)){for(i in 11 downTo 6)BgPoint(i,s.points[i],selected,legal,targets){idx->val move=targets.firstOrNull{it.to==idx};if(move!=null)play(move)else selected=idx}}
@@ -151,7 +159,13 @@ internal fun BackgammonGame(){
   }
   Spacer(Modifier.height(10.dp))
   Row(horizontalArrangement=Arrangement.spacedBy(8.dp),verticalAlignment=Alignment.CenterVertically){
-   s.dice.forEach{AssistChip(onClick={},label={Text(it.toString(),fontSize=17.sp,fontWeight=FontWeight.Bold)})}
+   s.dice.forEach{value->
+    Box(Modifier.size(44.dp).clip(RoundedCornerShape(12.dp))
+     .background(Brush.verticalGradient(listOf(Color.White,Color(0xFFE8E1D2),Color(0xFF9C927F))))
+     .border(1.dp,Color(0xFFFFF5DD),RoundedCornerShape(12.dp)),contentAlignment=Alignment.Center){
+      Text(value.toString(),color=Color(0xFF101722),fontSize=23.sp,fontWeight=FontWeight.Black)
+    }
+   }
    if(s.dice.isEmpty()&&s.offW<15&&s.offB<15)Button(onClick=::roll,enabled=!thinking&&(bluetoothRole==0||s.turn==bluetoothRole)&&(!ai||s.turn==1)){Text("ROLL DICE")}
   }
   Text(if(bluetoothRole!=0)"Local multiplayer • Host = light pieces • Joined phone = dark pieces" else "Bar entry • hitting blots • doubles • bearing off • offline AI",color=Color(0xFF8293B5),fontSize=9.sp,modifier=Modifier.padding(top=10.dp))
@@ -163,7 +177,13 @@ private fun BgPoint(index:Int,count:Int,selected:Int,legal:List<BGMove>,targets:
  val isSelected=selected==index;val target=if(selected== -1)legal.any{it.from== -1&&it.to==index}else targets.any{it.to==index}
  Column(Modifier.fillMaxWidth(0.16f).height(104.dp).clip(RoundedCornerShape(7.dp)).background(if(isSelected)Color(0xFF287C83)else Color(0xFF273441)).clickable{if(target)onSelect(index)else if(count!=0)onSelect(index)},horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.Center){
   Text(index.toString(),color=Color(0xFFD8C09A),fontSize=8.sp)
-  if(count!=0){val col=if(count>0)Color(0xFFF3E8D0)else Color(0xFF252C3B);repeat(kotlin.math.abs(count).coerceAtMost(5)){Box(Modifier.fillMaxWidth(.65f).weight(1f).padding(vertical=1.dp).clip(RoundedCornerShape(50)).background(col))};Text(kotlin.math.abs(count).toString(),color=Color.White,fontSize=9.sp)}
+  if(count!=0){val light=count>0
+   repeat(kotlin.math.abs(count).coerceAtMost(5)){
+    Box(Modifier.fillMaxWidth(.72f).weight(1f).padding(vertical=1.dp).clip(RoundedCornerShape(50))
+     .background(Brush.verticalGradient(if(light)listOf(Color.White,Color(0xFFEBDDBF),Color(0xFF9B835E))else listOf(Color(0xFF74869B),Color(0xFF263244),Color(0xFF080D15))))
+     .border(1.dp,if(light)Color(0xFFFFF1D2)else Color(0xFF90A5B8),RoundedCornerShape(50)))
+   }
+   Text(kotlin.math.abs(count).toString(),color=Color.White,fontSize=9.sp)}
   else if(target)Box(Modifier.size(12.dp).clip(RoundedCornerShape(50)).background(Color(0xFF8EEAD3)))
  }
 }
