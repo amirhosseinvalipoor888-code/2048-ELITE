@@ -257,69 +257,110 @@ private fun ConnectFourGame() {
 
 @Composable
 private fun LocalMusicPlayer() {
-    val context = LocalContext.current
-    val prefs = remember { context.getSharedPreferences("elite_music", 0) }
-    var audioUri by remember { mutableStateOf(prefs.getString("audio_uri", null)?.let(Uri::parse)) }
-    var title by remember { mutableStateOf(prefs.getString("audio_title", "No track selected") ?: "No track selected") }
-    var player by remember { mutableStateOf<MediaPlayer?>(null) }
-    var playing by remember { mutableStateOf(false) }
-    var error by remember { mutableStateOf<String?>(null) }
-    val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        if (uri != null) {
-            runCatching { context.contentResolver.takePersistableUriPermission(uri, android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION) }
-            audioUri = uri
-            title = uri.lastPathSegment?.substringAfterLast('/')?.substringAfterLast(':') ?: "Selected audio"
-            prefs.edit().putString("audio_uri", uri.toString()).putString("audio_title", title).apply()
-            player?.release(); player = null; playing = false; error = null
+    val context=LocalContext.current
+    val prefs=remember{context.getSharedPreferences("elite_music",0)}
+    val tracks=remember{mutableStateListOf<Uri>().also{list->
+        runCatching{val arr=org.json.JSONArray(prefs.getString("playlist_json","[]")?:"[]");for(i in 0 until arr.length())list.add(Uri.parse(arr.getString(i)))}
+    }}
+    var index by remember{mutableIntStateOf(prefs.getInt("track_index",0).coerceAtLeast(0))}
+    var player by remember{mutableStateOf<MediaPlayer?>(null)}
+    var playing by remember{mutableStateOf(false)}
+    var loading by remember{mutableStateOf(false)}
+    var duration by remember{mutableIntStateOf(0)}
+    var position by remember{mutableIntStateOf(0)}
+    var dragging by remember{mutableStateOf(false)}
+    var shuffle by remember{mutableStateOf(false)}
+    var repeat by remember{mutableStateOf(false)}
+    var error by remember{mutableStateOf<String?>(null)}
+    val current=tracks.getOrNull(index)
+    val title=remember(current){current?.lastPathSegment?.substringAfterLast('/')?.substringAfterLast(':')?:"Your music library"}
+    val picker=rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()){uris->
+        if(uris.isNotEmpty()){
+            player?.release();player=null;playing=false;loading=false;tracks.clear()
+            uris.forEach{uri->runCatching{context.contentResolver.takePersistableUriPermission(uri,android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION)};tracks.add(uri)}
+            index=0;position=0;duration=0;error=null
+            val arr=org.json.JSONArray();tracks.forEach{arr.put(it.toString())}
+            prefs.edit().putString("playlist_json",arr.toString()).putInt("track_index",0).apply()
         }
     }
-    DisposableEffect(audioUri) {
-        onDispose { player?.release(); player = null }
+    fun savePlaylist(){val arr=org.json.JSONArray();tracks.forEach{arr.put(it.toString())};prefs.edit().putString("playlist_json",arr.toString()).putInt("track_index",index).apply()}
+    fun playIndex(target:Int,autoplay:Boolean=true){
+        if(tracks.isEmpty())return
+        val safe=((target%tracks.size)+tracks.size)%tracks.size
+        index=safe;savePlaylist();player?.release();player=null;playing=false;loading=true;position=0;duration=0;error=null
+        try{
+            val p=MediaPlayer();player=p;p.setDataSource(context,tracks[safe])
+            p.setOnPreparedListener{mp->duration=mp.duration.coerceAtLeast(0);loading=false;if(autoplay){mp.start();playing=true}}
+            p.setOnCompletionListener{if(repeat)playIndex(index,true) else if(index<tracks.lastIndex)playIndex(index+1,true) else playing=false}
+            p.setOnErrorListener{_,_,_->loading=false;playing=false;error="This audio format could not be played.";true}
+            p.prepareAsync()
+        }catch(_:Exception){loading=false;error="Could not open this track."}
     }
-    Column(Modifier.fillMaxSize().padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center) {
-        Box(Modifier.size(150.dp).clip(RoundedCornerShape(35.dp))
-            .background(Brush.linearGradient(listOf(Color(0xFF35B89A), Color(0xFF245A78)))),
-            contentAlignment = Alignment.Center) {
-            Text("♫", color = Color.White, fontSize = 72.sp, fontWeight = FontWeight.Light)
-        }
-        Spacer(Modifier.height(25.dp))
-        Text("YOUR MUSIC", color = Color.White, fontSize = 23.sp, fontWeight = FontWeight.Black)
-        Text(title, color = Color(0xFFB6C5E5), fontSize = 13.sp, modifier = Modifier.padding(top = 8.dp))
-        Spacer(Modifier.height(22.dp))
-        Button(onClick = { picker.launch(arrayOf("audio/*")) },
-            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF287E75))) {
-            Text("Choose audio from phone")
-        }
-        Spacer(Modifier.height(10.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Button(enabled = audioUri != null, onClick = {
-                error = null
-                try {
-                    if (player == null) {
-                        val p = MediaPlayer()
-                        player = p
-                        p.setDataSource(context, audioUri!!)
-                        p.setOnPreparedListener { it.start(); playing = true }
-                        p.setOnCompletionListener { playing = false }
-                        p.setOnErrorListener { _, _, _ -> error = "This audio file could not be played."; playing = false; true }
-                        p.prepareAsync()
-                    } else if (playing) {
-                        player?.pause(); playing = false
-                    } else {
-                        player?.start(); playing = true
-                    }
-                } catch (_: Exception) { error = "Could not open this audio file."; playing = false }
-            }, colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF426A9D))) {
-                Text(if (playing) "Pause" else "Play")
+    LaunchedEffect(player,playing){while(player!=null&&playing){if(!dragging)position=runCatching{player?.currentPosition?:0}.getOrDefault(0);delay(400)}}
+    DisposableEffect(Unit){onDispose{player?.release();player=null}}
+    fun fmt(ms:Int):String{val sec=ms.coerceAtLeast(0)/1000;return "%d:%02d".format(sec/60,sec%60)}
+    Column(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFF142C3B),Night,Color(0xFF080B13)))).padding(16.dp),
+        horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.Center){
+        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(32.dp)).background(Brush.linearGradient(listOf(Color(0x664DD6B8),Color(0x553C78B8),Color(0x332D3157)))).padding(18.dp),
+            horizontalAlignment=Alignment.CenterHorizontally){
+            Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(28.dp)).background(Brush.linearGradient(listOf(Color(0xFF3BBAA0),Color(0xFF357CA5),Color(0xFF5954A0)))).padding(1.dp),
+                contentAlignment=Alignment.Center){
+                Box(Modifier.fillMaxWidth().height(170.dp).clip(RoundedCornerShape(27.dp)).background(Color(0x33202C48)),contentAlignment=Alignment.Center){
+                    Text("♫",color=Color.White,fontSize=88.sp,fontWeight=FontWeight.Light)
+                }
             }
-            OutlinedButton(enabled = audioUri != null, onClick = {
-                player?.stop(); player?.release(); player = null; playing = false
-            }) { Text("Stop", color = Color.White) }
+            Spacer(Modifier.height(18.dp))
+            Text("ELITE SOUND",color=Color(0xFF8EEAD3),fontSize=10.sp,fontWeight=FontWeight.Bold,letterSpacing=3.sp)
+            Spacer(Modifier.height(8.dp))
+            Text(title,color=Color.White,fontSize=17.sp,fontWeight=FontWeight.Bold,maxLines=2)
+            Text(when{loading->"PREPARING AUDIO…";playing->"NOW PLAYING";current!=null->"READY TO PLAY";else->"YOUR PERSONAL LIBRARY"},
+                color=Color(0xFF9AABC8),fontSize=10.sp,letterSpacing=1.5.sp,modifier=Modifier.padding(top=6.dp))
+            Spacer(Modifier.height(18.dp))
+            Slider(value=if(duration>0)position.toFloat().coerceIn(0f,duration.toFloat()) else 0f,
+                onValueChange={dragging=true;position=it.toInt()},onValueChangeFinished={runCatching{player?.seekTo(position)};dragging=false},
+                valueRange=0f..duration.coerceAtLeast(1).toFloat(),enabled=duration>0,
+                colors=SliderDefaults.colors(thumbColor=Color(0xFF8EEAD3),activeTrackColor=Color(0xFF55CDB1),inactiveTrackColor=Color(0x557F9BB0)))
+            Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween){
+                Text(fmt(position),color=Color(0xFFB7C7DA),fontSize=11.sp);Text(fmt(duration),color=Color(0xFFB7C7DA),fontSize=11.sp)
+            }
+            Spacer(Modifier.height(14.dp))
+            Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(10.dp)){
+                TextButton(onClick={shuffle=!shuffle}){Text(if(shuffle)"SHUFFLE ON" else "SHUFFLE",color=if(shuffle)Color(0xFF8EEAD3) else Color(0xFF9AABC8),fontSize=9.sp)}
+                Surface(onClick={if(tracks.size>1)playIndex(if(shuffle)kotlin.random.Random.nextInt(tracks.size) else index-1)},enabled=tracks.size>1,
+                    shape=RoundedCornerShape(18.dp),color=Color(0x333FFFFFF)){Box(Modifier.size(42.dp),contentAlignment=Alignment.Center){Text("◀|",color=Color.White,fontSize=15.sp)}}
+                Surface(onClick={if(player==null){if(current!=null)playIndex(index)}else if(playing){player?.pause();playing=false}else{player?.start();playing=true}},
+                    enabled=current!=null&&!loading,shape=RoundedCornerShape(23.dp),color=Color(0xFF69D8BD),border=androidx.compose.foundation.BorderStroke(1.dp,Color(0x88FFFFFF))){
+                    Box(Modifier.size(62.dp),contentAlignment=Alignment.Center){Text(if(playing)"Ⅱ" else "▶",color=Color(0xFF102A30),fontSize=25.sp,fontWeight=FontWeight.Black)}
+                }
+                Surface(onClick={if(tracks.size>1)playIndex(if(shuffle)kotlin.random.Random.nextInt(tracks.size) else index+1)},enabled=tracks.size>1,
+                    shape=RoundedCornerShape(18.dp),color=Color(0x333FFFFFF)){Box(Modifier.size(42.dp),contentAlignment=Alignment.Center){Text("|▶",color=Color.White,fontSize=15.sp)}}
+                TextButton(onClick={repeat=!repeat}){Text(if(repeat)"REPEAT ON" else "REPEAT",color=if(repeat)Color(0xFF8EEAD3) else Color(0xFF9AABC8),fontSize=9.sp)}
+            }
+            Spacer(Modifier.height(15.dp))
+            Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(9.dp)){
+                OutlinedButton(onClick={picker.launch(arrayOf("audio/*"))},modifier=Modifier.weight(1f),border=androidx.compose.foundation.BorderStroke(1.dp,Color(0x6679DCC7)),shape=RoundedCornerShape(15.dp)){
+                    Text(if(tracks.isEmpty())"Add music" else "Edit playlist",color=Color.White)
+                }
+                OutlinedButton(onClick={player?.let{runCatching{it.pause();it.seekTo(0)};playing=false;position=0}},enabled=player!=null,
+                    shape=RoundedCornerShape(15.dp),border=androidx.compose.foundation.BorderStroke(1.dp,Color(0x44FFFFFF))){Text("Reset",color=Color.White)}
+            }
         }
-        error?.let { Text(it, color = Color(0xFFFF8B8B), modifier = Modifier.padding(top = 12.dp)) }
-        Text("Only the audio file you select is accessed. No broad storage permission is needed.",
-            color = Color(0xFF7F90B5), fontSize = 11.sp, lineHeight = 16.sp,
-            modifier = Modifier.padding(top = 22.dp))
+        if(tracks.isNotEmpty()){
+            Spacer(Modifier.height(12.dp))
+            Text("${tracks.size} TRACKS IN YOUR PLAYLIST",color=Color(0xFF8CA4BD),fontSize=10.sp,letterSpacing=1.4.sp)
+            Spacer(Modifier.height(6.dp))
+            Column(Modifier.fillMaxWidth().heightIn(max=120.dp).clip(RoundedCornerShape(18.dp)).background(Color(0x332D4560)).padding(8.dp)){
+                tracks.forEachIndexed{i,uri->
+                    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).clickable{playIndex(i)}.padding(9.dp),verticalAlignment=Alignment.CenterVertically){
+                        Text(if(i==index)"♫" else "♪",color=if(i==index)Color(0xFF8EEAD3) else Color(0xFF9AABC8),fontSize=17.sp)
+                        Spacer(Modifier.width(10.dp))
+                        Text(uri.lastPathSegment?.substringAfterLast('/')?.substringAfterLast(':')?:"Audio ${i+1}",
+                            color=if(i==index)Color.White else Color(0xFFB6C5D8),fontSize=12.sp,maxLines=1)
+                    }
+                }
+            }
+        }
+        error?.let{Text(it,color=Color(0xFFFF9999),modifier=Modifier.padding(top=10.dp))}
+        Text("Private by design • only tracks you select are accessed",color=Color(0xFF8195AE),fontSize=10.sp,modifier=Modifier.padding(top=14.dp))
     }
 }
