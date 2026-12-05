@@ -11,6 +11,8 @@ import android.os.Looper
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.border
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.text.KeyboardOptions
@@ -34,9 +36,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-private val Night = Color(0xFF0A0D1B)
-private val Panel = Color(0xFF1B2542)
-private val Accent = Color(0xFF75D9FF)
+private val Night = Color(0xFF050609)
+private val Panel = Color(0xCC111722)
+private val Accent = Color(0xFF65E8E0)
 
 private enum class HubPage { HOME, GAME_2048, TIC_TAC_TOE, CONNECT_FOUR, CHECKERS, CHESS, BACKGAMMON, MUSIC }
 
@@ -78,100 +80,58 @@ internal fun EliteGameHub() {
 }
 
 @Composable
-private fun ArcadeSignupScreen(onCreate: (String, String) -> Unit) {
-    var name by remember { mutableStateOf("") }
-    var username by remember { mutableStateOf("") }
-    var error by remember { mutableStateOf("") }
-    CompositionLocalProvider(androidx.compose.ui.platform.LocalLayoutDirection provides androidx.compose.ui.unit.LayoutDirection.Rtl) {
-        Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFF3390EC), Color(0xFF1E6FBF), Color(0xFF101A35))))) {
-            Column(Modifier.fillMaxSize().padding(horizontal=26.dp, vertical=30.dp),
-                horizontalAlignment=Alignment.CenterHorizontally, verticalArrangement=Arrangement.Center) {
-                Box(Modifier.size(86.dp).clip(RoundedCornerShape(28.dp)).background(Color.White.copy(alpha=.17f)), contentAlignment=Alignment.Center) {
-                    Text("EA", color=Color.White, fontSize=34.sp, fontWeight=FontWeight.Black)
-                }
-                Spacer(Modifier.height(22.dp))
-                Text("به ELITE ARCADE خوش آمدید", color=Color.White, fontSize=24.sp, fontWeight=FontWeight.Black, textAlign=TextAlign.Center)
-                Text("برای شروع، حساب بازی خودت را بساز", color=Color(0xFFE0EEFF), fontSize=14.sp, modifier=Modifier.padding(top=9.dp, bottom=26.dp))
-                Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(25.dp)).background(Color(0xFFF9FBFF)).padding(20.dp)) {
-                    Text("ساخت حساب کاربری", color=Color(0xFF172642), fontSize=20.sp, fontWeight=FontWeight.Bold)
-                    Text("فقط یک‌بار ثبت‌نام کن و وارد مجموعه بازی‌ها شو.", color=Color(0xFF65748E), fontSize=12.sp, modifier=Modifier.padding(top=5.dp, bottom=16.dp))
-                    OutlinedTextField(value=name, onValueChange={name=it;error=""}, modifier=Modifier.fillMaxWidth(), label={Text("نام نمایشی")}, singleLine=true, shape=RoundedCornerShape(13.dp))
-                    Spacer(Modifier.height(10.dp))
-                    OutlinedTextField(value=username, onValueChange={username=it.filter{ch->ch.isLetterOrDigit()||ch=='_'};error=""}, modifier=Modifier.fillMaxWidth(),
-                        label={Text("نام کاربری")}, singleLine=true, shape=RoundedCornerShape(13.dp),
-                        keyboardOptions=KeyboardOptions(keyboardType=KeyboardType.Ascii), leadingIcon={Text("@",color=Color(0xFF3390EC),fontWeight=FontWeight.Bold)})
-                    if(error.isNotBlank()) Text(error,color=Color(0xFFCE4356),fontSize=12.sp,modifier=Modifier.padding(top=8.dp))
-                    Spacer(Modifier.height(17.dp))
-                    Button(onClick={when {name.trim().length<2->error="نام نمایشی را کامل وارد کن.";username.trim().length<3->error="نام کاربری باید حداقل ۳ حرف باشد.";else->onCreate(name.trim(),username.trim())}},
-                        modifier=Modifier.fillMaxWidth().height(51.dp), shape=RoundedCornerShape(13.dp), colors=ButtonDefaults.buttonColors(containerColor=Color(0xFF3390EC))) {
-                        Text("ساخت حساب و شروع بازی",fontWeight=FontWeight.Bold,fontSize=15.sp)
-                    }
-                }
-                Text("بدون کد تأیید • اطلاعات حساب فقط روی همین دستگاه ذخیره می‌شود",color=Color(0xFFD8E9FF),fontSize=10.sp,textAlign=TextAlign.Center,modifier=Modifier.padding(top=18.dp))
-            }
-        }
+private fun ArcadeSignupScreen(onCreate:(String,String)->Unit){
+ var name by remember{mutableStateOf("")};var username by remember{mutableStateOf("")};var error by remember{mutableStateOf("")}
+ val fc=OutlinedTextFieldDefaults.colors(focusedTextColor=Color.White,unfocusedTextColor=Color(0xFFE5EAF4),focusedBorderColor=Accent,unfocusedBorderColor=Color(0x557E91A8),focusedLabelColor=Accent,unfocusedLabelColor=Color(0xFF8997AA),cursorColor=Accent)
+ CompositionLocalProvider(androidx.compose.ui.platform.LocalLayoutDirection provides androidx.compose.ui.unit.LayoutDirection.Rtl){
+  Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFF101A2B),Color(0xFF070A10),Color(0xFF020306))))){
+   Column(Modifier.fillMaxSize().padding(horizontal=24.dp,vertical=22.dp),horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.Center){
+    Box(Modifier.size(104.dp).clip(RoundedCornerShape(32.dp)).background(Brush.linearGradient(listOf(Color(0x5539DCE0),Color(0x553B286F),Color(0x22101420)))).border(1.dp,Brush.linearGradient(listOf(Accent,Color(0xFF9B6BFF))),RoundedCornerShape(32.dp)),contentAlignment=Alignment.Center){Text("EA",color=Color.White,fontSize=37.sp,fontWeight=FontWeight.Black,letterSpacing=(-2).sp)}
+    Spacer(Modifier.height(24.dp))
+    Text("به ELITE ARCADE خوش آمدید",color=Color.White,fontSize=23.sp,fontWeight=FontWeight.Black,textAlign=TextAlign.Center)
+    Text("بازی را شروع کن؛ وارد دنیای تاریک و شیشه‌ای ELITE شو",color=Color(0xFF9DAFC4),fontSize=13.sp,textAlign=TextAlign.Center,modifier=Modifier.padding(top=9.dp,bottom=25.dp))
+    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(30.dp)).background(Brush.linearGradient(listOf(Color(0xDD17212E),Color(0xCC0D121C),Color(0xDD171323)))).border(1.dp,Brush.linearGradient(listOf(Color(0x8879F5ED),Color(0x445C6C9C),Color(0x668D65FF))),RoundedCornerShape(30.dp)).padding(20.dp)){
+     Text("ساخت حساب کاربری",color=Color.White,fontSize=20.sp,fontWeight=FontWeight.Bold)
+     Text("فقط یک‌بار ثبت‌نام کن و وارد مجموعه بازی‌ها شو.",color=Color(0xFF8F9EB1),fontSize=12.sp,modifier=Modifier.padding(top=5.dp,bottom=17.dp))
+     OutlinedTextField(value=name,onValueChange={name=it;error=""},modifier=Modifier.fillMaxWidth(),label={Text("نام نمایشی")},singleLine=true,shape=RoundedCornerShape(17.dp),colors=fc)
+     Spacer(Modifier.height(12.dp))
+     OutlinedTextField(value=username,onValueChange={username=it.filter{ch->ch.isLetterOrDigit()||ch=='_'};error=""},modifier=Modifier.fillMaxWidth(),label={Text("نام کاربری")},singleLine=true,shape=RoundedCornerShape(17.dp),colors=fc,keyboardOptions=KeyboardOptions(keyboardType=KeyboardType.Ascii),leadingIcon={Text("@",color=Accent,fontWeight=FontWeight.Bold)})
+     if(error.isNotBlank())Text(error,color=Color(0xFFFF8795),fontSize=12.sp,modifier=Modifier.padding(top=8.dp))
+     Spacer(Modifier.height(18.dp))
+     Surface(onClick={when{name.trim().length<2->error="نام نمایشی را کامل وارد کن.";username.trim().length<3->error="نام کاربری باید حداقل ۳ حرف باشد.";else->onCreate(name.trim(),username.trim())}},modifier=Modifier.fillMaxWidth().height(54.dp),shape=RoundedCornerShape(17.dp),color=Color.Transparent,border=BorderStroke(1.dp,Color(0xAA65E8E0))){Box(Modifier.background(Brush.horizontalGradient(listOf(Color(0xFF167F83),Color(0xFF3153A0),Color(0xFF6741A0)))),contentAlignment=Alignment.Center){Text("ساخت حساب و شروع بازی",color=Color.White,fontWeight=FontWeight.Bold,fontSize=15.sp)}}
     }
+    Text("بدون کد تأیید • اطلاعات حساب فقط روی همین دستگاه ذخیره می‌شود",color=Color(0xFF69798E),fontSize=10.sp,textAlign=TextAlign.Center,modifier=Modifier.padding(top=18.dp))
+   }
+  }
+ }
 }
 
 @Composable
-private fun HubHome(on2048: () -> Unit, onTicTacToe: () -> Unit, onConnectFour: () -> Unit, onCheckers: () -> Unit, onChess: () -> Unit, onBackgammon: () -> Unit, onMusic: () -> Unit, displayName: String) {
-    Column(
-        Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFF1C2C50), Night, Color(0xFF080A13))))
-            .padding(horizontal = 20.dp, vertical = 24.dp)
-    ) {
-        Text("ELITE", color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Black, letterSpacing = 5.sp)
-        Text("ARCADE", color = Accent, fontSize = 38.sp, fontWeight = FontWeight.Black, letterSpacing = 1.sp)
-        Text("A pocket-sized collection of games", color = Color(0xFFABB8D8), fontSize = 14.sp)
-        Spacer(Modifier.height(24.dp))
-        Text("PLAY NOW", color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
-        Spacer(Modifier.height(12.dp))
-        val games = listOf(
-            HubItem("2048", "Puzzle • Solo", "2048", Color(0xFF3B9ACB), on2048),
-            HubItem("Tic Tac Toe", "Unbeatable offline AI • 2 players", "XO", Color(0xFF8C6AE8), onTicTacToe),
-            HubItem("Connect Four", "Tactical AI • 2 players", "4", Color(0xFFE18A47), onConnectFour),
-            HubItem("Checkers", "Offline AI • forced captures • kings", "♟", Color(0xFFB36B9B), onCheckers),
-            HubItem("Chess", "Full rules • offline AI • 2 players", "♚", Color(0xFF8A78C9), onChess),
-            HubItem("Backgammon", "Classic board • local play", "⚄", Color(0xFFBD8B4D), onBackgammon),
-            HubItem("Phone Music", "Play audio from your device", "♫", Color(0xFF319E83), onMusic)
-        )
-        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            games.forEach { item ->
-                Row(
-                    Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp))
-                        .background(Brush.horizontalGradient(listOf(item.color.copy(alpha = .30f), Panel)))
-                        .clickable { item.action() }.padding(17.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Box(Modifier.size(58.dp).clip(RoundedCornerShape(17.dp)).background(item.color),
-                        contentAlignment = Alignment.Center) {
-                        Text(item.mark, color = Color.White, fontSize = 25.sp, fontWeight = FontWeight.Black)
-                    }
-                    Spacer(Modifier.width(15.dp))
-                    Column(Modifier.weight(1f)) {
-                        Text(item.title, color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold)
-                        Text(item.subtitle, color = Color(0xFFB2BEDC), fontSize = 12.sp)
-                    }
-                    Text("›", color = Color.White, fontSize = 30.sp)
-                }
-            }
-        }
-        Spacer(Modifier.weight(1f))
-        Text("OFFLINE READY  •  MORE GAMES IN DEVELOPMENT", color = Color(0xFF68789F),
-            fontSize = 9.sp, letterSpacing = 1.sp)
-    }
+private fun HubHome(on2048:()->Unit,onTicTacToe:()->Unit,onConnectFour:()->Unit,onCheckers:()->Unit,onChess:()->Unit,onBackgammon:()->Unit,onMusic:()->Unit,displayName:String){
+ Column(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFF101827),Night,Color(0xFF020306)))).padding(horizontal=19.dp,vertical=22.dp)){
+  Row(verticalAlignment=Alignment.CenterVertically){Column(Modifier.weight(1f)){Text("ELITE",color=Color.White,fontSize=14.sp,fontWeight=FontWeight.Black,letterSpacing=5.sp);Text("ARCADE",color=Accent,fontSize=37.sp,fontWeight=FontWeight.Black);Text("THE DARK PLAYGROUND",color=Color(0xFF8293A9),fontSize=10.sp,fontWeight=FontWeight.Bold,letterSpacing=2.sp)}
+   Box(Modifier.size(62.dp).clip(RoundedCornerShape(20.dp)).background(Brush.linearGradient(listOf(Color(0x5539DCE0),Color(0x553B286F)))).border(1.dp,Color(0x6679F5ED),RoundedCornerShape(20.dp)),contentAlignment=Alignment.Center){Text("EA",color=Color.White,fontSize=22.sp,fontWeight=FontWeight.Black)}}
+  Spacer(Modifier.height(20.dp))
+  Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(Color(0x661A2432)).border(1.dp,Color(0x337CE8E0),RoundedCornerShape(18.dp)).padding(14.dp),verticalAlignment=Alignment.CenterVertically){Text("WELCOME BACK",color=Accent,fontSize=9.sp,fontWeight=FontWeight.Bold,letterSpacing=1.5.sp);Spacer(Modifier.width(10.dp));Text(displayName.ifBlank{"PLAYER"},color=Color.White,fontSize=14.sp,fontWeight=FontWeight.SemiBold)}
+  Spacer(Modifier.height(20.dp));Text("PLAY NOW",color=Color.White,fontSize=12.sp,fontWeight=FontWeight.Bold,letterSpacing=2.sp);Text("Choose your arena",color=Color(0xFF7E8DA2),fontSize=12.sp,modifier=Modifier.padding(top=4.dp,bottom=12.dp))
+  val games=listOf(HubItem("2048","Puzzle • Solo","2048",Color(0xFF37C9D0),on2048),HubItem("Tic Tac Toe","Offline AI • Local multiplayer","XO",Color(0xFF9A75FF),onTicTacToe),HubItem("Connect Four","Tactical AI • Local multiplayer","4",Color(0xFFFFA45C),onConnectFour),HubItem("Checkers","Forced captures • Kings","♟",Color(0xFFE17BAF),onCheckers),HubItem("Chess","Full rules • Offline AI","♚",Color(0xFF9B8BFF),onChess),HubItem("Backgammon","Classic board • Local play","⚄",Color(0xFFE1B36C),onBackgammon),HubItem("Phone Music","Your local audio library","♫",Color(0xFF5BE0B5),onMusic))
+  Column(Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(9.dp)){games.forEach{item->Row(Modifier.fillMaxWidth().weight(1f).clip(RoundedCornerShape(20.dp)).background(Brush.horizontalGradient(listOf(item.color.copy(alpha=.18f),Color(0xAA111722),Color(0x77101520)))).border(1.dp,Color(0x33FFFFFF),RoundedCornerShape(20.dp)).clickable{item.action()}.padding(horizontal=14.dp,vertical=7.dp),verticalAlignment=Alignment.CenterVertically){
+   Box(Modifier.size(47.dp).clip(RoundedCornerShape(15.dp)).background(Brush.linearGradient(listOf(item.color.copy(alpha=.8f),item.color.copy(alpha=.25f)))).border(1.dp,Color(0x66FFFFFF),RoundedCornerShape(15.dp)),contentAlignment=Alignment.Center){Text(item.mark,color=Color.White,fontSize=22.sp,fontWeight=FontWeight.Black)}
+   Spacer(Modifier.width(13.dp));Column(Modifier.weight(1f)){Text(item.title,color=Color.White,fontSize=16.sp,fontWeight=FontWeight.Bold);Text(item.subtitle,color=Color(0xFF8999AD),fontSize=10.sp,maxLines=1)};Text("›",color=item.color,fontSize=27.sp)
+  }}}
+  Spacer(Modifier.height(8.dp));Text("LOCAL FIRST • BUILT TO PLAY",color=Color(0xFF59697E),fontSize=9.sp,letterSpacing=1.4.sp)
+ }
 }
 private data class HubItem(val title: String, val subtitle: String, val mark: String, val color: Color, val action: () -> Unit)
 
 @Composable
-private fun GameFrame(title: String, onBack: () -> Unit, content: @Composable () -> Unit) {
-    Column(Modifier.fillMaxSize().background(Night)) {
-        Row(Modifier.fillMaxWidth().background(Panel).padding(horizontal = 16.dp, vertical = 12.dp),
-            verticalAlignment = Alignment.CenterVertically) {
-            Text("‹", color = Accent, fontSize = 30.sp, modifier = Modifier.clickable { onBack() }.padding(end = 14.dp))
-            Text(title, color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold)
-        }
-        Box(Modifier.fillMaxSize()) { content() }
-    }
+private fun GameFrame(title:String,onBack:()->Unit,content:@Composable()->Unit){
+ Column(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFF101827),Night,Color(0xFF020306))))){
+  Row(Modifier.fillMaxWidth().padding(horizontal=13.dp,vertical=10.dp).clip(RoundedCornerShape(18.dp)).background(Color(0xAA141C29)).border(1.dp,Color(0x337DE8E0),RoundedCornerShape(18.dp)).padding(horizontal=14.dp,vertical=9.dp),verticalAlignment=Alignment.CenterVertically){
+   Text("‹",color=Accent,fontSize=30.sp,modifier=Modifier.clickable{onBack()}.padding(end=14.dp));Text(title,color=Color.White,fontSize=15.sp,fontWeight=FontWeight.Bold,letterSpacing=1.2.sp)
+  }
+  Box(Modifier.fillMaxSize()){content()}
+ }
 }
 
 @Composable
