@@ -1,0 +1,93 @@
+package com.elite2048.game
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.delay
+import kotlin.random.Random
+
+private data class BGState(val points:List<Int>,val barW:Int=0,val barB:Int=0,val offW:Int=0,val offB:Int=0,val turn:Int=1,val dice:List<Int> = emptyList())
+private data class BGMove(val from:Int,val to:Int,val die:Int,val hit:Boolean=false)
+private fun bgInitial()=BGState(List(24){i->when(i){0->2;11->5;16->3;18->5;23->-2;12->-5;7->-3;5->-5;else->0}})
+private fun bgIsHome(s:BGState,side:Int)=if(side==1)(18..23).all{s.points[it]>=0}&&s.barW==0 else (0..5).all{s.points[it]<=0}&&s.barB==0
+private fun bgMovesFor(s:BGState,side:Int,die:Int):List<BGMove>{
+ val out=mutableListOf<BGMove>();val bar=if(side==1)s.barW else s.barB
+ fun add(from:Int,to:Int){if(to !in 0..23)return;val v=s.points[to];if((side==1&&v < -1)||(side==2&&v>1))return;out.add(BGMove(from,to,die,if(side==1)v==-1 else v==1))}
+ if(bar>0){add(-1,if(side==1)die-1 else 24-die);return out}
+ for(i in 0..23)if((side==1&&s.points[i]>0)||(side==2&&s.points[i]<0)){
+  val dest=if(side==1)i+die else i-die
+  if(dest in 0..23)add(i,dest)
+  else if(bgIsHome(s,side)){
+   val exact=if(side==1)dest==24 else dest== -1
+   val overshoot=if(side==1)dest>24&&(18..i).none{s.points[it]>0} else dest< -1&&(i..5).none{s.points[it]<0}
+   if(exact||overshoot)out.add(BGMove(i,if(side==1)24 else -2,die))
+  }
+ }
+ return out
+}
+private fun bgMove(s:BGState,m:BGMove):BGState{
+ val p=s.points.toMutableList();var bw=s.barW;var bb=s.barB;var ow=s.offW;var ob=s.offB
+ if(m.from== -1){if(s.turn==1)bw-- else bb--}else p[m.from]-=s.turn
+ if(m.to==24)ow++ else if(m.to== -2)ob++ else if(m.hit){if(s.turn==1){p[m.to]=1;bb++}else{p[m.to]= -1;bw++}}else p[m.to]+=s.turn
+ return s.copy(points=p,barW=bw,barB=bb,offW=ow,offB=ob)
+}
+private fun bgAvailable(s:BGState):List<BGMove>{
+ if(s.dice.isEmpty())return emptyList()
+ val die=s.dice.first();val first=bgMovesFor(s,s.turn,die)
+ return if(first.isNotEmpty())first else if(s.dice.size>1)bgMovesFor(s,s.turn,s.dice[1]) else emptyList()
+}
+private fun bgFinish(s:BGState,m:BGMove):BGState{
+ val next=bgMove(s,m);val d=s.dice.toMutableList();d.remove(m.die);return next.copy(dice=d)
+}
+private fun bgRoll(s:BGState):BGState{val a=Random.nextInt(1,7);val b=Random.nextInt(1,7);return s.copy(dice=if(a==b)List(4){a}else listOf(maxOf(a,b),minOf(a,b)))}
+private fun bgAI(s:BGState)=bgAvailable(s).maxByOrNull{(if(it.hit)100 else 0)+(if(it.to==24||it.to== -2)80 else 0)+if(it.from>=0)kotlin.math.abs(s.points[it.from]) else 0}
+
+@Composable
+internal fun BackgammonGame(){
+ var s by remember{mutableStateOf(bgInitial())};var selected by remember{mutableIntStateOf(-9)};var ai by remember{mutableStateOf(true)};var thinking by remember{mutableStateOf(false)}
+ val legal=remember(s){bgAvailable(s)};val targets=legal.filter{it.from==selected}
+ fun finish(){s=s.copy(turn=3-s.turn,dice=emptyList());selected= -9}
+ fun play(m:BGMove){s=bgFinish(s,m);selected= -9;if(s.dice.isEmpty()||bgAvailable(s).isEmpty())finish()}
+ fun roll(){if(s.dice.isEmpty())s=bgRoll(s)}
+ LaunchedEffect(s,ai){if(ai&&s.turn==2&&s.offB<15){if(s.dice.isEmpty()){delay(300);roll()}else if(legal.isNotEmpty()){thinking=true;delay(280);bgAI(s)?.let{play(it)};thinking=false}else finish()}}
+ Column(Modifier.fillMaxSize().padding(12.dp),horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.Center){
+  Text("BACKGAMMON",color=Color.White,fontSize=22.sp,fontWeight=FontWeight.Black,letterSpacing=2.sp)
+  Text(when{ s.offW>=15->"You win!";s.offB>=15->"AI wins!";thinking->"AI is thinking…";s.dice.isEmpty()->if(s.turn==1)"Your turn — roll dice" else "AI turn";else->if(s.turn==1)"Your move" else "AI is playing"},color=Color(0xFF9FB6D8),modifier=Modifier.padding(6.dp))
+  Row(horizontalArrangement=Arrangement.spacedBy(8.dp)){FilterChip(selected=ai,onClick={ai=true;s=bgInitial();selected= -9},label={Text("Vs AI")});FilterChip(selected=!ai,onClick={ai=false;s=bgInitial();selected= -9},label={Text("2 Players")});AssistChip(onClick={s=bgInitial();selected= -9},label={Text("New game")})}
+  Spacer(Modifier.height(8.dp))
+  Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceEvenly){Text("YOU "+s.offW+"/15",color=Color(0xFFF3D6A0));Text("BAR "+s.barW+" : "+s.barB,color=Color.White);Text("AI "+s.offB+"/15",color=Color(0xFFE5A5A5))}
+  Spacer(Modifier.height(8.dp))
+  Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(Color(0xFF6D4935)).padding(8.dp)){
+   Row(horizontalArrangement=Arrangement.spacedBy(3.dp)){for(i in 12..17)BgPoint(i,s.points[i],selected,legal,targets){selected=if(selected==i)-9 else i}}
+   Spacer(Modifier.height(5.dp))
+   Row(horizontalArrangement=Arrangement.spacedBy(3.dp)){for(i in 11 downTo 6)BgPoint(i,s.points[i],selected,legal,targets){selected=if(selected==i)-9 else i}}
+   Divider(color=Color(0xFFB88A5D),thickness=2.dp)
+   Row(horizontalArrangement=Arrangement.spacedBy(3.dp)){for(i in 0..5)BgPoint(i,s.points[i],selected,legal,targets){selected=if(selected==i)-9 else i}}
+   Spacer(Modifier.height(5.dp))
+   Row(horizontalArrangement=Arrangement.spacedBy(3.dp)){for(i in 23 downTo 18)BgPoint(i,s.points[i],selected,legal,targets){selected=if(selected==i)-9 else i}}
+  }
+  Spacer(Modifier.height(10.dp))
+  Row(horizontalArrangement=Arrangement.spacedBy(8.dp),verticalAlignment=Alignment.CenterVertically){s.dice.forEach{AssistChip(onClick={},label={Text(it.toString(),fontSize=17.sp,fontWeight=FontWeight.Bold)})};if(s.dice.isEmpty()&&s.offW<15&&s.offB<15)Button(onClick=::roll,enabled=!thinking&&(!ai||s.turn==1)){Text("ROLL DICE")}}
+  Text("Bar entry • hitting blots • doubles • bearing off • offline AI",color=Color(0xFF8293B5),fontSize=9.sp,modifier=Modifier.padding(top=10.dp))
+ }
+}
+
+@Composable
+private fun BgPoint(index:Int,count:Int,selected:Int,legal:List<BGMove>,targets:List<BGMove>,onSelect:(Int)->Unit){
+ val isSelected=selected==index;val target=if(selected== -1)legal.any{it.from== -1&&it.to==index}else targets.any{it.to==index}
+ Column(Modifier.weight(1f).height(104.dp).clip(RoundedCornerShape(7.dp)).background(if(isSelected)Color(0xFF397E9D)else Color(0xFF805A3D)).clickable{if(target)onSelect(index)else if(count!=0)onSelect(index)},horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.Center){
+  Text(index.toString(),color=Color(0xFFD8C09A),fontSize=8.sp)
+  if(count!=0){val col=if(count>0)Color(0xFFF3E8D0)else Color(0xFF252C3B);repeat(kotlin.math.abs(count).coerceAtMost(5)){Box(Modifier.fillMaxWidth(.65f).weight(1f).padding(vertical=1.dp).clip(RoundedCornerShape(50)).background(col))};Text(kotlin.math.abs(count).toString(),color=Color.White,fontSize=9.sp)}
+  else if(target)Box(Modifier.size(12.dp).clip(RoundedCornerShape(50)).background(Color(0xFF8EEAD3)))
+ }
+}
