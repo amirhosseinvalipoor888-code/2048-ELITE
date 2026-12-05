@@ -179,8 +179,32 @@ private fun TicTacToeGame() {
     var cells by remember { mutableStateOf(List(9) { "" }) }
     var turn by remember { mutableStateOf("X") }
     var vsBot by remember { mutableStateOf(true) }
+    var bluetoothRole by remember { mutableIntStateOf(0) }
+    var incomingState by remember { mutableStateOf("") }
     val lines = listOf(listOf(0,1,2),listOf(3,4,5),listOf(6,7,8),listOf(0,3,6),listOf(1,4,7),listOf(2,5,8),listOf(0,4,8),listOf(2,4,6))
     fun winnerOf(b: List<String>): String? = lines.firstNotNullOfOrNull { line -> if (b[line[0]].isNotEmpty() && line.all { b[it] == b[line[0]] }) b[line[0]] else null }
+    DisposableEffect(Unit) {
+        BluetoothMusicSync.setGameListener { incomingState = it }
+        onDispose { BluetoothMusicSync.setGameListener(null) }
+    }
+    LaunchedEffect(incomingState) {
+        if (incomingState.isNotBlank()) runCatching {
+            val j = org.json.JSONObject(incomingState)
+            if (j.optString("type") == "game_ttt_state") {
+                val encoded = j.getString("cells")
+                require(encoded.length == 9)
+                cells = encoded.map { if (it == '-') "" else it.toString() }
+                turn = j.getString("turn")
+            }
+        }
+    }
+    fun publish() {
+        if (bluetoothRole != 0) {
+            val encoded = cells.joinToString("") { if (it.isEmpty()) "-" else it }
+            BluetoothMusicSync.sendGame(org.json.JSONObject().put("type","game_ttt_state")
+                .put("cells",encoded).put("turn",turn).toString())
+        }
+    }
     val winner = winnerOf(cells)
     fun bestMove(board: List<String>): Int {
         fun minimax(b: List<String>, maximizing: Boolean): Int {
@@ -200,37 +224,44 @@ private fun TicTacToeGame() {
         return choice
     }
     fun play(i: Int) {
-        if(i !in 0..8 || cells[i].isNotEmpty() || winner!=null || cells.all { it.isNotEmpty() } || turn!="X") return
-        cells=cells.toMutableList().also { it[i]="X" }
-        turn="O"
+        if (i !in 0..8 || cells[i].isNotEmpty() || winnerOf(cells)!=null || cells.all { it.isNotEmpty() }) return
+        val mark = if (vsBot || bluetoothRole == 1) "X" else if (bluetoothRole == 2) "O" else turn
+        if (vsBot && mark != "X") return
+        if (bluetoothRole == 1 && (mark != "X" || turn != "X")) return
+        if (bluetoothRole == 2 && (mark != "O" || turn != "O")) return
+        cells=cells.toMutableList().also { it[i]=mark }
+        turn=if(mark=="X") "O" else "X"
         if(vsBot && winnerOf(cells)==null && cells.any { it.isEmpty() }) {
             val move=bestMove(cells)
             if(move>=0) cells=cells.toMutableList().also { it[move]="O" }
             turn="X"
         }
+        publish()
     }
     Column(Modifier.fillMaxSize().padding(20.dp),horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.Center) {
         Text(winner?.let { if(it=="O" && vsBot) "AI wins this round" else "Player $it wins!" } ?: if(cells.all { it.isNotEmpty() }) "Draw game" else if(vsBot) "Your turn" else "Player $turn's turn",
             color=Color.White,fontSize=22.sp,fontWeight=FontWeight.Bold)
-        Spacer(Modifier.height(12.dp))
+        Spacer(Modifier.height(10.dp))
         Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
-            FilterChip(selected=vsBot,onClick={vsBot=true;cells=List(9){""};turn="X"},label={Text("Vs AI")})
-            FilterChip(selected=!vsBot,onClick={vsBot=false;cells=List(9){""};turn="X"},label={Text("2 Players")})
+            FilterChip(selected=vsBot && bluetoothRole==0,onClick={bluetoothRole=0;vsBot=true;cells=List(9){""};turn="X"},label={Text("Vs AI")})
+            FilterChip(selected=!vsBot && bluetoothRole==0,onClick={bluetoothRole=0;vsBot=false;cells=List(9){""};turn="X"},label={Text("2 Players")})
         }
-        Spacer(Modifier.height(20.dp))
+        BluetoothGamePanel { role -> bluetoothRole=role;vsBot=false;cells=List(9){""};turn="X" }
         LazyVerticalGrid(columns=GridCells.Fixed(3),modifier=Modifier.fillMaxWidth().aspectRatio(1f),userScrollEnabled=false,
             verticalArrangement=Arrangement.spacedBy(9.dp),horizontalArrangement=Arrangement.spacedBy(9.dp)) {
             items(9) { i ->
+                val myTurn = bluetoothRole==0 || (bluetoothRole==1 && turn=="X") || (bluetoothRole==2 && turn=="O")
                 Box(Modifier.aspectRatio(1f).clip(RoundedCornerShape(18.dp)).background(Panel)
-                    .clickable(enabled=cells[i].isEmpty() && winner==null && cells.any { it.isEmpty() } && (!vsBot || turn=="X")){play(i)},
+                    .clickable(enabled=cells[i].isEmpty() && winner==null && cells.any { it.isEmpty() } && (!vsBot || turn=="X") && myTurn){play(i)},
                     contentAlignment=Alignment.Center) {
                     Text(cells[i],color=if(cells[i]=="X") Accent else Color(0xFFFFB86B),fontSize=43.sp,fontWeight=FontWeight.Black)
                 }
             }
         }
-        Spacer(Modifier.height(22.dp))
-        Button(onClick={cells=List(9){""};turn="X"},colors=ButtonDefaults.buttonColors(containerColor=Color(0xFF426A9D))){Text("New round")}
-        Text(if(vsBot) "Perfect-play minimax opponent • offline" else "Two players • same device",color=Color(0xFF8998BA),modifier=Modifier.padding(top=12.dp))
+        Spacer(Modifier.height(16.dp))
+        Button(onClick={cells=List(9){""};turn="X";publish()},colors=ButtonDefaults.buttonColors(containerColor=Color(0xFF426A9D))){Text("New round")}
+        Text(if(bluetoothRole!=0) "Bluetooth / local Wi-Fi match • Host = X • Joined phone = O" else if(vsBot) "Perfect-play minimax opponent • offline" else "Two players • same device",
+            color=Color(0xFF8998BA),modifier=Modifier.padding(top=12.dp))
     }
 }
 
