@@ -65,16 +65,16 @@ internal fun BackgammonGame(){
   Text(when{ s.offW>=15->"You win!";s.offB>=15->"AI wins!";thinking->"AI is thinking…";s.dice.isEmpty()->if(s.turn==1)"Your turn — roll dice" else "AI turn";else->if(s.turn==1)"Your move" else "AI is playing"},color=Color(0xFF9FB6D8),modifier=Modifier.padding(6.dp))
   Row(horizontalArrangement=Arrangement.spacedBy(8.dp)){FilterChip(selected=ai,onClick={ai=true;s=bgInitial();selected= -9},label={Text("Vs AI")});FilterChip(selected=!ai,onClick={ai=false;s=bgInitial();selected= -9},label={Text("2 Players")});AssistChip(onClick={s=bgInitial();selected= -9},label={Text("New game")})}
   Spacer(Modifier.height(8.dp))
-  Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceEvenly){Text("YOU "+s.offW+"/15",color=Color(0xFFF3D6A0));Text("BAR "+s.barW+" : "+s.barB,color=Color.White);Text("AI "+s.offB+"/15",color=Color(0xFFE5A5A5))}
+  Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceEvenly,verticalAlignment=Alignment.CenterVertically){Text("YOU "+s.offW+"/15",color=Color(0xFFF3D6A0));Text("BAR "+s.barW+" : "+s.barB,color=Color.White,modifier=Modifier.clickable(enabled=s.turn==1&&s.barW>0&&!thinking){selected= -1}.padding(6.dp));Text("AI "+s.offB+"/15",color=Color(0xFFE5A5A5))}
   Spacer(Modifier.height(8.dp))
   Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(Color(0xFF6D4935)).padding(8.dp)){
    Row(horizontalArrangement=Arrangement.spacedBy(3.dp)){for(i in 12..17)BgPoint(i,s.points[i],selected,legal,targets){idx->val move=targets.firstOrNull{it.to==idx};if(move!=null)play(move)else selected=idx}}
    Spacer(Modifier.height(5.dp))
    Row(horizontalArrangement=Arrangement.spacedBy(3.dp)){for(i in 11 downTo 6)BgPoint(i,s.points[i],selected,legal,targets){idx->val move=targets.firstOrNull{it.to==idx};if(move!=null)play(move)else selected=idx}}
    Divider(color=Color(0xFFB88A5D),thickness=2.dp)
-   Row(horizontalArrangement=Arrangement.spacedBy(3.dp)){for(i in 0..5)BgPoint(i,s.points[i],selected,legal,targets){selected=if(selected==i)-9 else i}}
+   Row(horizontalArrangement=Arrangement.spacedBy(3.dp)){for(i in 0..5)BgPoint(i,s.points[i],selected,legal,targets){idx->val move=targets.firstOrNull{it.to==idx};if(move!=null)play(move)else selected=idx}}
    Spacer(Modifier.height(5.dp))
-   Row(horizontalArrangement=Arrangement.spacedBy(3.dp)){for(i in 23 downTo 18)BgPoint(i,s.points[i],selected,legal,targets){selected=if(selected==i)-9 else i}}
+   Row(horizontalArrangement=Arrangement.spacedBy(3.dp)){for(i in 23 downTo 18)BgPoint(i,s.points[i],selected,legal,targets){idx->val move=targets.firstOrNull{it.to==idx};if(move!=null)play(move)else selected=idx}}
   }
   Spacer(Modifier.height(10.dp))
   Row(horizontalArrangement=Arrangement.spacedBy(8.dp),verticalAlignment=Alignment.CenterVertically){s.dice.forEach{AssistChip(onClick={},label={Text(it.toString(),fontSize=17.sp,fontWeight=FontWeight.Bold)})};if(s.dice.isEmpty()&&s.offW<15&&s.offB<15)Button(onClick=::roll,enabled=!thinking&&(!ai||s.turn==1)){Text("ROLL DICE")}}
