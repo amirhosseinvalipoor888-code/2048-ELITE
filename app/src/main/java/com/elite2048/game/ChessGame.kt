@@ -12,6 +12,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -145,7 +146,13 @@ internal fun ChessGame(){
     Box(Modifier.weight(1f).aspectRatio(1f).padding(1.dp).clip(RoundedCornerShape(4.dp))
      .background(when{selected==i->Color(0xFF438B9B);target->Color(0xFF557E67);(r+c)%2==0->Color(0xFFE7DDC8);else->Color(0xFF65748C)})
      .clickable(enabled=!busy&&!terminal&&(if(bluetoothRole==0) (!vsAi||state.turn==1) else state.turn==bluetoothRole)){val m=targets.firstOrNull{it.to==i};if(m!=null)play(m)else if(p?.side==state.turn)selected=i},
-      contentAlignment=Alignment.Center){Text(chessName(p),fontSize=if(p?.kind=='P')25.sp else 31.sp,color=if(p?.side==1)Color(0xFF202632)else Color(0xFFFFF5E5))}
+      contentAlignment=Alignment.Center){
+      if(p!=null) Box(Modifier.fillMaxSize(.88f).clip(RoundedCornerShape(50))
+       .background(Brush.verticalGradient(if(p.side==1)listOf(Color(0xFFFFFFFF),Color(0xFFE9E2D2),Color(0xFF9E927C))else listOf(Color(0xFF69788C),Color(0xFF252E3D),Color(0xFF090E18))))
+       .border(1.dp,if(p.side==1)Color.White else Color(0xFF91A9C0),RoundedCornerShape(50)),contentAlignment=Alignment.Center){
+        Text(chessName(p),fontSize=if(p.kind=='P')22.sp else 28.sp,color=if(p.side==1)Color(0xFF34302A)else Color(0xFFFFF5E5),fontWeight=FontWeight.Black)
+      }
+     }
    }}
   }
   Spacer(Modifier.height(10.dp))
