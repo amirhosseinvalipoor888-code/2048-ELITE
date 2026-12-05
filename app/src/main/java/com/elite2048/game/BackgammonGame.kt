@@ -14,6 +14,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.foundation.border
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -78,6 +81,8 @@ internal fun BackgammonGame(){
  var selected by remember{mutableIntStateOf(-9)}
  var ai by remember{mutableStateOf(true)}
  var thinking by remember{mutableStateOf(false)}
+ var diceRollId by remember{mutableIntStateOf(0)}
+ val diceRotation by animateFloatAsState(targetValue=diceRollId*360f,animationSpec=tween(560),label="dice-roll")
  var bluetoothRole by remember{mutableIntStateOf(0)}
  var incomingState by remember{mutableStateOf("")}
  val legal=remember(s){bgAvailable(s)}
@@ -120,7 +125,7 @@ internal fun BackgammonGame(){
  fun roll(){
   if(s.offW>=15||s.offB>=15)return
   if(bluetoothRole!=0&&s.turn!=bluetoothRole)return
-  if(s.dice.isEmpty()){s=bgRoll(s);publish()}
+  if(s.dice.isEmpty()){diceRollId++;s=bgRoll(s);publish()}
  }
  LaunchedEffect(s.dice,s.turn,bluetoothRole,ai){
   if(bluetoothRole!=0 && s.dice.isNotEmpty() && legal.isEmpty()){
@@ -162,7 +167,7 @@ internal fun BackgammonGame(){
   Spacer(Modifier.height(10.dp))
   Row(horizontalArrangement=Arrangement.spacedBy(8.dp),verticalAlignment=Alignment.CenterVertically){
    s.dice.forEach{value->
-    Box(Modifier.size(44.dp).clip(RoundedCornerShape(12.dp))
+    Box(Modifier.size(44.dp).graphicsLayer { rotationZ=diceRotation }.clip(RoundedCornerShape(12.dp))
      .background(Brush.verticalGradient(listOf(Color.White,Color(0xFFE8E1D2),Color(0xFF9C927F))))
      .border(1.dp,Color(0xFFFFF5DD),RoundedCornerShape(12.dp)),contentAlignment=Alignment.Center){
       Text(value.toString(),color=Color(0xFF101722),fontSize=23.sp,fontWeight=FontWeight.Black)
