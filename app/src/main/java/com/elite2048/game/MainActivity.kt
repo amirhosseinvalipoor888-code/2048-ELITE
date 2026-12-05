@@ -1,6 +1,8 @@
 package com.elite2048.game
 
 import android.os.Bundle
+import android.view.View
+import android.content.Context
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.animation.AnimatedContent
@@ -33,6 +35,16 @@ import androidx.compose.ui.unit.sp
 import org.json.JSONArray
 import kotlin.math.abs
 import kotlin.random.Random
+
+internal fun setMultiplayerImmersive(context: Context, enabled: Boolean) {
+    val activity = context as? android.app.Activity ?: return
+    activity.runOnUiThread {
+        activity.window.decorView.systemUiVisibility = if (enabled) {
+            View.SYSTEM_UI_FLAG_FULLSCREEN or View.SYSTEM_UI_FLAG_HIDE_NAVIGATION or
+                View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY or View.SYSTEM_UI_FLAG_LAYOUT_STABLE
+        } else View.SYSTEM_UI_FLAG_VISIBLE
+    }
+}
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
