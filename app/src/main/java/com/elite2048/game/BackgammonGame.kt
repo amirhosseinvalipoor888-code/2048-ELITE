@@ -138,7 +138,7 @@ internal fun BackgammonGame(){
    Text("OPPONENT "+s.offB+"/15",color=Color(0xFFE5A5A5))
   }
   Spacer(Modifier.height(8.dp))
-  Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(Color(0xFF6D4935)).padding(8.dp)){
+  Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(Color(0xFF151B25)).padding(8.dp)){
    Row(horizontalArrangement=Arrangement.spacedBy(3.dp)){for(i in 12..17)BgPoint(i,s.points[i],selected,legal,targets){idx->val move=targets.firstOrNull{it.to==idx};if(move!=null)play(move)else selected=idx}}
    Spacer(Modifier.height(5.dp))
    Row(horizontalArrangement=Arrangement.spacedBy(3.dp)){for(i in 11 downTo 6)BgPoint(i,s.points[i],selected,legal,targets){idx->val move=targets.firstOrNull{it.to==idx};if(move!=null)play(move)else selected=idx}}
@@ -159,7 +159,7 @@ internal fun BackgammonGame(){
 @Composable
 private fun BgPoint(index:Int,count:Int,selected:Int,legal:List<BGMove>,targets:List<BGMove>,onSelect:(Int)->Unit){
  val isSelected=selected==index;val target=if(selected== -1)legal.any{it.from== -1&&it.to==index}else targets.any{it.to==index}
- Column(Modifier.fillMaxWidth(0.16f).height(104.dp).clip(RoundedCornerShape(7.dp)).background(if(isSelected)Color(0xFF397E9D)else Color(0xFF805A3D)).clickable{if(target)onSelect(index)else if(count!=0)onSelect(index)},horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.Center){
+ Column(Modifier.fillMaxWidth(0.16f).height(104.dp).clip(RoundedCornerShape(7.dp)).background(if(isSelected)Color(0xFF287C83)else Color(0xFF273441)).clickable{if(target)onSelect(index)else if(count!=0)onSelect(index)},horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.Center){
   Text(index.toString(),color=Color(0xFFD8C09A),fontSize=8.sp)
   if(count!=0){val col=if(count>0)Color(0xFFF3E8D0)else Color(0xFF252C3B);repeat(kotlin.math.abs(count).coerceAtMost(5)){Box(Modifier.fillMaxWidth(.65f).weight(1f).padding(vertical=1.dp).clip(RoundedCornerShape(50)).background(col))};Text(kotlin.math.abs(count).toString(),color=Color.White,fontSize=9.sp)}
   else if(target)Box(Modifier.size(12.dp).clip(RoundedCornerShape(50)).background(Color(0xFF8EEAD3)))
