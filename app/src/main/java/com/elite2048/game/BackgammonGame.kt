@@ -33,7 +33,7 @@ private fun bgMovesFor(s:BGState,side:Int,die:Int):List<BGMove>{
   if(dest in 0..23)add(i,dest)
   else if(bgIsHome(s,side)){
    val exact=if(side==1)dest==24 else dest== -1
-   val overshoot=if(side==1)dest>24&&(18 until i).none{s.points[it]>0} else dest< -1&&(i+1..5).none{s.points[it]<0}
+   val overshoot=if(side==1)dest>24&&(i+1..23).none{s.points[it]>0} else dest< -1&&(0 until i).none{s.points[it]<0}
    if(exact||overshoot)out.add(BGMove(i,if(side==1)24 else -2,die))
   }
  }
@@ -112,11 +112,13 @@ internal fun BackgammonGame(){
  }
  fun finish(){s=s.copy(turn=3-s.turn,dice=emptyList());selected= -9;publish()}
  fun play(m:BGMove){
+  if(s.offW>=15||s.offB>=15)return
   if(bluetoothRole!=0&&s.turn!=bluetoothRole)return
   s=bgFinish(s,m);selected= -9
   if(s.dice.isEmpty()||bgAvailable(s).isEmpty())finish() else publish()
  }
  fun roll(){
+  if(s.offW>=15||s.offB>=15)return
   if(bluetoothRole!=0&&s.turn!=bluetoothRole)return
   if(s.dice.isEmpty()){s=bgRoll(s);publish()}
  }
