@@ -18,6 +18,8 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import android.os.Handler
+import android.os.Looper
 import androidx.compose.ui.unit.dp
 
 @Composable
@@ -30,6 +32,14 @@ internal fun BluetoothGamePanel(onRole: (Int) -> Unit = {}) {
     var useWifi by remember { mutableStateOf(true) }
     var hostAddresses by remember { mutableStateOf(BluetoothMusicSync.localIpv4Addresses()) }
     var remoteIp by remember { mutableStateOf("") }
+    val mainHandler = remember { Handler(Looper.getMainLooper()) }
+    fun report(message: String) {
+        mainHandler.post {
+            status = message
+            if (message.startsWith("Connected:")) setMultiplayerImmersive(context, true)
+            if (message == "Disconnected") setMultiplayerImmersive(context, false)
+        }
+    }
 
     val permissions = if (Build.VERSION.SDK_INT >= 31) arrayOf(
         Manifest.permission.BLUETOOTH_CONNECT,
@@ -87,7 +97,7 @@ internal fun BluetoothGamePanel(onRole: (Int) -> Unit = {}) {
                         } else {
                             "Your local IP: " + hostAddresses.joinToString()
                         }
-                        BluetoothMusicSync.hostWifi { status = it }
+                        BluetoothMusicSync.hostWifi { report(it) }
                     },
                     modifier = Modifier.weight(1f)
                 ) { Text("Host game") }
@@ -97,7 +107,7 @@ internal fun BluetoothGamePanel(onRole: (Int) -> Unit = {}) {
                         else {
                             onRole(2)
                             status = "Connecting to $remoteIp…"
-                            BluetoothMusicSync.connectWifi(remoteIp) { status = it }
+                            BluetoothMusicSync.connectWifi(remoteIp) { report(it) }
                         }
                     },
                     modifier = Modifier.weight(1f)
@@ -141,7 +151,7 @@ internal fun BluetoothGamePanel(onRole: (Int) -> Unit = {}) {
                         else if (!bluetoothPermissionGranted()) requestBluetoothPermission()
                         else {
                             onRole(1)
-                            BluetoothMusicSync.host(adapter) { status = it }
+                            BluetoothMusicSync.host(adapter) { report(it) }
                             status = "Waiting for Bluetooth opponent…"
                         }
                     },
@@ -179,7 +189,7 @@ internal fun BluetoothGamePanel(onRole: (Int) -> Unit = {}) {
                             if (adapter != null) {
                                 onRole(2)
                                 status = "Connecting…"
-                                BluetoothMusicSync.connect(device) { status = it }
+                                BluetoothMusicSync.connect(device) { report(it) }
                             }
                             showDevices = false
                         }) { Text(device.name ?: device.address) }
