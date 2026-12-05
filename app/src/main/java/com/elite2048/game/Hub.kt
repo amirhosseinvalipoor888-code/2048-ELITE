@@ -6,6 +6,8 @@ import android.bluetooth.BluetoothDevice
 import android.content.Intent
 import android.media.MediaPlayer
 import android.os.Build
+import android.os.Handler
+import android.os.Looper
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -370,14 +372,15 @@ private fun LocalMusicPlayer() {
         }
     }
     fun savePlaylist(){val arr=org.json.JSONArray();tracks.forEach{arr.put(it.toString())};prefs.edit().putString("playlist_json",arr.toString()).putInt("track_index",index).apply()}
-    fun playIndex(target:Int,autoplay:Boolean=true,broadcast:Boolean=true){
+    fun playIndex(target:Int,autoplay:Boolean=true,broadcast:Boolean=true,startAt:Long=0L){
         if(tracks.isEmpty())return
         val safe=((target%tracks.size)+tracks.size)%tracks.size
         index=safe;savePlaylist();player?.release();player=null;playing=false;loading=true;position=0;duration=0;error=null
-        if(broadcast) BluetoothMusicSync.send(org.json.JSONObject().put("type","play").put("index",safe).put("position",0).toString())
+        val synchronizedStart=if(broadcast) System.currentTimeMillis()+1800L else startAt
+        if(broadcast) BluetoothMusicSync.send(org.json.JSONObject().put("type","play").put("index",safe).put("position",0).put("startAt",synchronizedStart).toString())
         try{
             val p=MediaPlayer();player=p;p.setDataSource(context,tracks[safe])
-            p.setOnPreparedListener{mp->duration=mp.duration.coerceAtLeast(0);loading=false;if(autoplay){mp.start();playing=true}}
+            p.setOnPreparedListener{mp->duration=mp.duration.coerceAtLeast(0);loading=false;if(autoplay){if(synchronizedStart>0L){val wait=(synchronizedStart-System.currentTimeMillis()).coerceAtLeast(0L);Handler(Looper.getMainLooper()).postDelayed({if(player===mp){runCatching{mp.start();playing=true}}},wait)}else{mp.start();playing=true}}}
             p.setOnCompletionListener{if(repeat)playIndex(index,true) else if(index<tracks.lastIndex)playIndex(index+1,true) else playing=false}
             p.setOnErrorListener{_,_,_->loading=false;playing=false;error="This audio format could not be played.";true}
             p.prepareAsync()
@@ -387,7 +390,7 @@ private fun LocalMusicPlayer() {
         if(incomingBt.isNotBlank()) runCatching {
             val cmd=org.json.JSONObject(incomingBt)
             when(cmd.optString("type")){
-                "play" -> playIndex(cmd.optInt("index",0),true,false)
+                "play" -> playIndex(cmd.optInt("index",0),true,false,cmd.optLong("startAt",0L))
                 "pause" -> {player?.pause();playing=false}
                 "resume" -> {player?.start();playing=true}
                 "seek" -> {val pos=cmd.optInt("position",0);player?.seekTo(pos);position=pos}
