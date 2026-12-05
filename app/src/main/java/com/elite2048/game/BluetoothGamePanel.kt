@@ -20,36 +20,159 @@ internal fun BluetoothGamePanel(onRole: (Int) -> Unit = {}) {
     val adapter = remember { BluetoothAdapter.getDefaultAdapter() }
     var status by remember { mutableStateOf(if (BluetoothMusicSync.connected) "Connected" else "Not connected") }
     var devices by remember { mutableStateOf(emptyList<BluetoothDevice>()) }
-    var show by remember { mutableStateOf(false) }
-    val permissions = if (Build.VERSION.SDK_INT >= 31) arrayOf(Manifest.permission.BLUETOOTH_CONNECT, Manifest.permission.BLUETOOTH_SCAN) else emptyArray()
-    val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { result ->
-        if (result.values.all { it }) devices = runCatching { adapter?.bondedDevices?.toList() ?: emptyList() }.getOrDefault(emptyList())
-        else status = "Bluetooth permission denied"
+    var showDevices by remember { mutableStateOf(false) }
+    var useWifi by remember { mutableStateOf(true) }
+    var hostAddresses by remember { mutableStateOf(BluetoothMusicSync.localIpv4Addresses()) }
+    var remoteIp by remember { mutableStateOf("") }
+
+    val permissions = if (Build.VERSION.SDK_INT >= 31) arrayOf(
+        Manifest.permission.BLUETOOTH_CONNECT,
+        Manifest.permission.BLUETOOTH_SCAN
+    ) else emptyArray()
+
+    val permissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestMultiplePermissions()
+    ) { result ->
+        if (result.values.all { it }) {
+            devices = runCatching { adapter?.bondedDevices?.toList() ?: emptyList() }
+                .getOrDefault(emptyList())
+            status = "Bluetooth ready. Tap Host or Join again."
+        } else status = "Bluetooth permission denied"
     }
-    fun loadDevices() {
-        if (adapter == null) { status = "Bluetooth unavailable"; return }
-        if (Build.VERSION.SDK_INT >= 31 && permissions.any { context.checkSelfPermission(it) != android.content.pm.PackageManager.PERMISSION_GRANTED }) launcher.launch(permissions)
-        else devices = runCatching { adapter.bondedDevices.toList() }.getOrDefault(emptyList())
+
+    fun bluetoothPermissionGranted(): Boolean =
+        Build.VERSION.SDK_INT < 31 || permissions.all {
+            context.checkSelfPermission(it) == android.content.pm.PackageManager.PERMISSION_GRANTED
+        }
+
+    fun requestBluetoothPermission() {
+        if (!bluetoothPermissionGranted()) permissionLauncher.launch(permissions)
     }
-    Column(Modifier.fillMaxWidth().padding(vertical = 5.dp)) {
-        Text("BLUETOOTH MULTIPLAYER", color = androidx.compose.ui.graphics.Color(0xFF8EEAD3))
-        Text(status, color = androidx.compose.ui.graphics.Color(0xFFB7C7DA))
+
+    Column(Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
+        Text("LOCAL MULTIPLAYER", color = androidx.compose.ui.graphics.Color(0xFF8EEAD3))
+        Text(
+            status,
+            color = androidx.compose.ui.graphics.Color(0xFFB7C7DA),
+            modifier = Modifier.padding(top = 4.dp, bottom = 10.dp)
+        )
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            OutlinedButton(onClick = {
-                loadDevices()
-                if (adapter != null && (Build.VERSION.SDK_INT < 31 || permissions.all { context.checkSelfPermission(it) == android.content.pm.PackageManager.PERMISSION_GRANTED }))
-                    onRole(1); BluetoothMusicSync.host(adapter) { status = it }
-                status = "Waiting for opponent…"
-            }, modifier = Modifier.weight(1f)) { Text("Host game") }
-            OutlinedButton(onClick = { loadDevices(); show = true }, modifier = Modifier.weight(1f)) { Text("Join game") }
+            FilterChip(selected = useWifi, onClick = { useWifi = true }, label = { Text("Wi-Fi / Hotspot") })
+            FilterChip(selected = !useWifi, onClick = { useWifi = false }, label = { Text("Bluetooth") })
+        }
+
+        if (useWifi) {
+            Text(
+                "Both phones must be connected to the same Wi-Fi network, or the second phone must join the first phone's hotspot. Internet is not required.",
+                color = androidx.compose.ui.graphics.Color(0xFF9AABC8),
+                style = MaterialTheme.typography.bodySmall,
+                modifier = Modifier.padding(vertical = 6.dp)
+            )
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedButton(
+                    onClick = {
+                        onRole(1)
+                        hostAddresses = BluetoothMusicSync.localIpv4Addresses()
+                        status = if (hostAddresses.isEmpty()) {
+                            "Starting host… If using hotspot, turn it on before hosting."
+                        } else {
+                            "Your local IP: " + hostAddresses.joinToString()
+                        }
+                        BluetoothMusicSync.hostWifi { status = it }
+                    },
+                    modifier = Modifier.weight(1f)
+                ) { Text("Host game") }
+                OutlinedButton(
+                    onClick = {
+                        if (remoteIp.isBlank()) status = "Enter the host phone's local IP address."
+                        else {
+                            onRole(2)
+                            status = "Connecting to $remoteIp…"
+                            BluetoothMusicSync.connectWifi(remoteIp) { status = it }
+                        }
+                    },
+                    modifier = Modifier.weight(1f)
+                ) { Text("Join game") }
+            }
+            OutlinedTextField(
+                value = remoteIp,
+                onValueChange = { remoteIp = it },
+                modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+                singleLine = true,
+                label = { Text("Host IP address") },
+                placeholder = { Text("e.g. 192.168.43.1") }
+            )
+            Text(
+                "Host port: ${BluetoothMusicSync.WIFI_PORT} • Host phone displays its IP above. On a hotspot, use the hotspot owner's local IP.",
+                color = androidx.compose.ui.graphics.Color(0xFF8195AE),
+                style = MaterialTheme.typography.labelSmall,
+                modifier = Modifier.padding(top = 5.dp)
+            )
+        } else {
+            Text(
+                "Pair the phones in Android Bluetooth settings first. Bluetooth works without internet.",
+                color = androidx.compose.ui.graphics.Color(0xFF9AABC8),
+                style = MaterialTheme.typography.bodySmall,
+                modifier = Modifier.padding(vertical = 6.dp)
+            )
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedButton(
+                    onClick = {
+                        if (adapter == null) status = "Bluetooth is not available on this device."
+                        else if (!bluetoothPermissionGranted()) requestBluetoothPermission()
+                        else {
+                            onRole(1)
+                            BluetoothMusicSync.host(adapter) { status = it }
+                            status = "Waiting for Bluetooth opponent…"
+                        }
+                    },
+                    modifier = Modifier.weight(1f)
+                ) { Text("Host game") }
+                OutlinedButton(
+                    onClick = {
+                        if (adapter == null) status = "Bluetooth is not available on this device."
+                        else if (!bluetoothPermissionGranted()) requestBluetoothPermission()
+                        else {
+                            devices = runCatching { adapter.bondedDevices.toList() }
+                                .getOrDefault(emptyList())
+                            showDevices = true
+                        }
+                    },
+                    modifier = Modifier.weight(1f)
+                ) { Text("Join game") }
+            }
+            TextButton(
+                onClick = { context.startActivity(Intent(android.provider.Settings.ACTION_BLUETOOTH_SETTINGS)) }
+            ) { Text("Open Bluetooth settings") }
         }
     }
-    if (show) AlertDialog(onDismissRequest = { show = false }, title = { Text("Paired phones") },
-        text = { Column { if (devices.isEmpty()) Text("Pair both phones in Android Bluetooth settings first.") else devices.forEach { device ->
-            TextButton(onClick = { if (adapter != null) onRole(2); BluetoothMusicSync.connect(device) { status = it }; status = "Connecting…"; show = false }) {
-                Text(device.name ?: device.address)
+
+    if (showDevices) {
+        AlertDialog(
+            onDismissRequest = { showDevices = false },
+            title = { Text("Paired phones") },
+            text = {
+                Column {
+                    if (devices.isEmpty()) {
+                        Text("No paired phones found. Pair both phones in Android Bluetooth settings, then return.")
+                    } else devices.forEach { device ->
+                        TextButton(onClick = {
+                            if (adapter != null) {
+                                onRole(2)
+                                status = "Connecting…"
+                                BluetoothMusicSync.connect(device) { status = it }
+                            }
+                            showDevices = false
+                        }) { Text(device.name ?: device.address) }
+                    }
+                }
+            },
+            confirmButton = { TextButton(onClick = { showDevices = false }) { Text("Close") } },
+            dismissButton = {
+                TextButton(onClick = {
+                    context.startActivity(Intent(android.provider.Settings.ACTION_BLUETOOTH_SETTINGS))
+                }) { Text("Settings") }
             }
-        } } },
-        confirmButton = { TextButton(onClick = { show = false }) { Text("Close") } },
-        dismissButton = { TextButton(onClick = { context.startActivity(Intent(android.provider.Settings.ACTION_BLUETOOTH_SETTINGS)) }) { Text("Settings") } })
+        )
+    }
 }
