@@ -16,8 +16,13 @@ internal object BluetoothMusicSync {
     @Volatile private var server: BluetoothServerSocket? = null
     @Volatile private var writer: OutputStreamWriter? = null
     @Volatile private var commandListener: ((String) -> Unit)? = null
+    @Volatile private var gameListener: ((String) -> Unit)? = null
+    @Volatile var connected: Boolean = false
+        private set
 
     fun setCommandListener(listener: (String) -> Unit) { commandListener = listener }
+    fun setGameListener(listener: ((String) -> Unit)?) { gameListener = listener }
+    fun sendGame(command: String) = send(command)
 
     fun host(adapter: BluetoothAdapter, status: (String) -> Unit) {
         close()
@@ -53,10 +58,11 @@ internal object BluetoothMusicSync {
                 val reader = BufferedReader(InputStreamReader(s.inputStream, Charsets.UTF_8))
                 while (s.isConnected) {
                     val line = reader.readLine() ?: break
-                    commandListener?.invoke(line)
+                    if (runCatching { org.json.JSONObject(line).optString("type").startsWith("game_") }.getOrDefault(false)) gameListener?.invoke(line)
+                    else commandListener?.invoke(line)
                 }
             } catch (_: Exception) { }
-            status("Bluetooth disconnected")
+            connected = false\n            status("Bluetooth disconnected")
         }
     }
 
@@ -67,6 +73,6 @@ internal object BluetoothMusicSync {
     fun close() {
         try { server?.close() } catch (_: Exception) { }
         try { socket?.close() } catch (_: Exception) { }
-        server = null; socket = null; writer = null
+        server = null; socket = null; writer = null; connected = false
     }
 }
