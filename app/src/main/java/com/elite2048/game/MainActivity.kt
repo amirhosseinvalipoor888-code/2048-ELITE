@@ -37,8 +37,8 @@ import kotlin.random.Random
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        window.statusBarColor = android.graphics.Color.rgb(10, 13, 27)
-        window.navigationBarColor = android.graphics.Color.rgb(10, 13, 27)
+        window.statusBarColor = android.graphics.Color.rgb(5, 6, 9)
+        window.navigationBarColor = android.graphics.Color.rgb(5, 6, 9)
         setContent { EliteGameHub() }
     }
 }
@@ -83,14 +83,14 @@ internal fun Game2048Screen() {
     }
 
     Column(
-        Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFF182344), Color(0xFF0A0D1B), Color(0xFF080A13))))
+        Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFF101827), Color(0xFF050609), Color(0xFF020306))))
             .padding(horizontal = 20.dp, vertical = 18.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Text("2048", color = Color.White, fontSize = 39.sp, fontWeight = FontWeight.Black, letterSpacing = (-1).sp)
-                Text("E L I T E", color = Color(0xFF9BA9D3), fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 4.sp)
+                Text("E L I T E", color = Color(0xFF8799AD), fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 4.sp)
             }
             ScoreCard("SCORE", score)
             Spacer(Modifier.width(8.dp))
@@ -109,7 +109,7 @@ internal fun Game2048Screen() {
 
         BoxWithConstraints(
             Modifier.fillMaxWidth().aspectRatio(1f).clip(RoundedCornerShape(25.dp))
-                .background(Color(0xAA202943)).border(1.dp, Color(0x33FFFFFF), RoundedCornerShape(25.dp))
+                .background(Color(0xAA111722)).border(1.dp, Color(0x447CE8E0), RoundedCornerShape(25.dp))
                 .padding(9.dp)
                 .pointerInput(board) {
                     var dx = 0f; var dy = 0f
@@ -149,7 +149,7 @@ internal fun Game2048Screen() {
 
 @Composable
 private fun ScoreCard(label: String, value: Int) {
-    Column(Modifier.clip(RoundedCornerShape(14.dp)).background(Color(0xAA283452))
+    Column(Modifier.clip(RoundedCornerShape(14.dp)).background(Color(0xAA151D29))
         .border(1.dp, Color(0x22FFFFFF), RoundedCornerShape(14.dp))
         .padding(horizontal = 13.dp, vertical = 9.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         Text(label, color = Color(0xFF9EACD1), fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
@@ -160,7 +160,7 @@ private fun ScoreCard(label: String, value: Int) {
 @Composable
 private fun GlassButton(label: String, modifier: Modifier = Modifier, enabled: Boolean = true, onClick: () -> Unit) {
     Surface(onClick = onClick, enabled = enabled, modifier = modifier.height(48.dp),
-        shape = RoundedCornerShape(15.dp), color = Color(0x55445B91),
+        shape = RoundedCornerShape(15.dp), color = Color(0x663B6670),
         border = BorderStroke(1.dp, Color(0x44FFFFFF))) {
         Box(contentAlignment = Alignment.Center) {
             Text(label, color = if (enabled) Color.White else Color(0xFF69738F), fontWeight = FontWeight.Bold, fontSize = 13.sp)
