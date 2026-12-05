@@ -23,7 +23,7 @@ import android.os.Looper
 import androidx.compose.ui.unit.dp
 
 @Composable
-internal fun BluetoothGamePanel(onRole: (Int) -> Unit = {}) {
+internal fun BluetoothGamePanel(onConnected: () -> Unit = {}, onRole: (Int) -> Unit = {}) {
     val context = LocalContext.current
     val adapter = remember { BluetoothAdapter.getDefaultAdapter() }
     var status by remember { mutableStateOf(if (BluetoothMusicSync.connected) "Connected" else "Not connected") }
@@ -36,7 +36,7 @@ internal fun BluetoothGamePanel(onRole: (Int) -> Unit = {}) {
     fun report(message: String) {
         mainHandler.post {
             status = message
-            if (message.startsWith("Connected:")) setMultiplayerImmersive(context, true)
+            if (message.startsWith("Connected:")) { setMultiplayerImmersive(context, true); onConnected() }
             if (message == "Disconnected") setMultiplayerImmersive(context, false)
         }
     }
