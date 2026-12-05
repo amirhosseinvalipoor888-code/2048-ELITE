@@ -15,7 +15,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 
 @Composable
-internal fun BluetoothGamePanel() {
+internal fun BluetoothGamePanel(onRole: (Int) -> Unit = {}) {
     val context = LocalContext.current
     val adapter = remember { BluetoothAdapter.getDefaultAdapter() }
     var status by remember { mutableStateOf(if (BluetoothMusicSync.connected) "Connected" else "Not connected") }
@@ -38,7 +38,7 @@ internal fun BluetoothGamePanel() {
             OutlinedButton(onClick = {
                 loadDevices()
                 if (adapter != null && (Build.VERSION.SDK_INT < 31 || permissions.all { context.checkSelfPermission(it) == android.content.pm.PackageManager.PERMISSION_GRANTED }))
-                    BluetoothMusicSync.host(adapter) { status = it }
+                    onRole(1); BluetoothMusicSync.host(adapter) { status = it }
                 status = "Waiting for opponent…"
             }, modifier = Modifier.weight(1f)) { Text("Host game") }
             OutlinedButton(onClick = { loadDevices(); show = true }, modifier = Modifier.weight(1f)) { Text("Join game") }
@@ -46,7 +46,7 @@ internal fun BluetoothGamePanel() {
     }
     if (show) AlertDialog(onDismissRequest = { show = false }, title = { Text("Paired phones") },
         text = { Column { if (devices.isEmpty()) Text("Pair both phones in Android Bluetooth settings first.") else devices.forEach { device ->
-            TextButton(onClick = { if (adapter != null) BluetoothMusicSync.connect(device) { status = it }; status = "Connecting…"; show = false }) {
+            TextButton(onClick = { if (adapter != null) onRole(2); BluetoothMusicSync.connect(device) { status = it }; status = "Connecting…"; show = false }) {
                 Text(device.name ?: device.address)
             }
         } } },
