@@ -29,7 +29,7 @@ private fun bgMovesFor(s:BGState,side:Int,die:Int):List<BGMove>{
   if(dest in 0..23)add(i,dest)
   else if(bgIsHome(s,side)){
    val exact=if(side==1)dest==24 else dest== -1
-   val overshoot=if(side==1)dest>24&&(18..i).none{s.points[it]>0} else dest< -1&&(i..5).none{s.points[it]<0}
+   val overshoot=if(side==1)dest>24&&(18 until i).none{s.points[it]>0} else dest< -1&&(i+1..5).none{s.points[it]<0}
    if(exact||overshoot)out.add(BGMove(i,if(side==1)24 else -2,die))
   }
  }
