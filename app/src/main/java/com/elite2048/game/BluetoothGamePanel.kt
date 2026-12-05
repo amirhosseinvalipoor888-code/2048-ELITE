@@ -102,8 +102,18 @@ internal fun BluetoothGamePanel(onRole: (Int) -> Unit = {}) {
                 label = { Text("Host IP address") },
                 placeholder = { Text("e.g. 192.168.43.1") }
             )
+            TextButton(onClick = { hostAddresses = BluetoothMusicSync.localIpv4Addresses() }) {
+                Text("Refresh this phone's IP address")
+            }
+            if (hostAddresses.isNotEmpty()) {
+                Text(
+                    "This phone's local IP: " + hostAddresses.joinToString(),
+                    color = androidx.compose.ui.graphics.Color(0xFF8EEAD3),
+                    style = MaterialTheme.typography.bodySmall
+                )
+            }
             Text(
-                "Host port: ${BluetoothMusicSync.WIFI_PORT} • Host phone displays its IP above. On a hotspot, use the hotspot owner's local IP.",
+                "Host port: ${BluetoothMusicSync.WIFI_PORT} • Enter the host phone's IP on the other phone. On a hotspot, use the address shown on the phone running Host game.",
                 color = androidx.compose.ui.graphics.Color(0xFF8195AE),
                 style = MaterialTheme.typography.labelSmall,
                 modifier = Modifier.padding(top = 5.dp)
