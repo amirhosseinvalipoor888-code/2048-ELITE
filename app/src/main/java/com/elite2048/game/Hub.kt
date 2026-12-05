@@ -13,6 +13,7 @@ import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import kotlinx.coroutines.delay
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -60,8 +61,8 @@ private fun HubHome(on2048: () -> Unit, onTicTacToe: () -> Unit, onConnectFour: 
         Spacer(Modifier.height(12.dp))
         val games = listOf(
             HubItem("2048", "Puzzle • Solo", "2048", Color(0xFF3B9ACB), on2048),
-            HubItem("Tic Tac Toe", "Classic • 2 players", "XO", Color(0xFF8C6AE8), onTicTacToe),
-            HubItem("Connect Four", "Strategy • 2 players", "4", Color(0xFFE18A47), onConnectFour),
+            HubItem("Tic Tac Toe", "Unbeatable offline AI • 2 players", "XO", Color(0xFF8C6AE8), onTicTacToe),
+            HubItem("Connect Four", "Tactical AI • 2 players", "4", Color(0xFFE18A47), onConnectFour),
             HubItem("Phone Music", "Play audio from your device", "♫", Color(0xFF319E83), onMusic)
         )
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -108,30 +109,59 @@ private fun GameFrame(title: String, onBack: () -> Unit, content: @Composable ()
 private fun TicTacToeGame() {
     var cells by remember { mutableStateOf(List(9) { "" }) }
     var turn by remember { mutableStateOf("X") }
+    var vsBot by remember { mutableStateOf(true) }
     val lines = listOf(listOf(0,1,2),listOf(3,4,5),listOf(6,7,8),listOf(0,3,6),listOf(1,4,7),listOf(2,5,8),listOf(0,4,8),listOf(2,4,6))
-    val winner = lines.firstNotNullOfOrNull { line -> if (cells[line[0]].isNotEmpty() && line.all { cells[it] == cells[line[0]] }) cells[line[0]] else null }
-    val status = winner?.let { "Player $it wins!" } ?: if (cells.all { it.isNotEmpty() }) "Draw game" else "Player $turn's turn"
-    Column(Modifier.fillMaxSize().padding(22.dp), horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center) {
-        Text(status, color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Bold)
-        Spacer(Modifier.height(24.dp))
-        LazyVerticalGrid(columns = GridCells.Fixed(3), modifier = Modifier.fillMaxWidth().aspectRatio(1f),
-            userScrollEnabled = false, verticalArrangement = Arrangement.spacedBy(9.dp), horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+    fun winnerOf(b: List<String>): String? = lines.firstNotNullOfOrNull { line -> if (b[line[0]].isNotEmpty() && line.all { b[it] == b[line[0]] }) b[line[0]] else null }
+    val winner = winnerOf(cells)
+    fun bestMove(board: List<String>): Int {
+        fun minimax(b: List<String>, maximizing: Boolean): Int {
+            when (winnerOf(b)) { "O" -> return 10; "X" -> return -10; null -> if (b.all { it.isNotEmpty() }) return 0 }
+            val scores = b.indices.filter { b[it].isEmpty() }.map { i ->
+                val next=b.toMutableList().also { it[i]=if(maximizing) "O" else "X" }
+                minimax(next,!maximizing)
+            }
+            return if(maximizing) scores.maxOrNull() ?: 0 else scores.minOrNull() ?: 0
+        }
+        var best=-999; var choice=-1
+        board.indices.filter { board[it].isEmpty() }.forEach { i ->
+            val next=board.toMutableList().also { it[i]="O" }
+            val value=minimax(next,false)
+            if(value>best){best=value;choice=i}
+        }
+        return choice
+    }
+    fun play(i: Int) {
+        if(i !in 0..8 || cells[i].isNotEmpty() || winner!=null || cells.all { it.isNotEmpty() } || turn!="X") return
+        cells=cells.toMutableList().also { it[i]="X" }
+        turn="O"
+        if(vsBot && winnerOf(cells)==null && cells.any { it.isEmpty() }) {
+            val move=bestMove(cells)
+            if(move>=0) cells=cells.toMutableList().also { it[move]="O" }
+            turn="X"
+        }
+    }
+    Column(Modifier.fillMaxSize().padding(20.dp),horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.Center) {
+        Text(winner?.let { if(it=="O" && vsBot) "AI wins this round" else "Player $it wins!" } ?: if(cells.all { it.isNotEmpty() }) "Draw game" else if(vsBot) "Your turn" else "Player $turn's turn",
+            color=Color.White,fontSize=22.sp,fontWeight=FontWeight.Bold)
+        Spacer(Modifier.height(12.dp))
+        Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
+            FilterChip(selected=vsBot,onClick={vsBot=true;cells=List(9){""};turn="X"},label={Text("Vs AI")})
+            FilterChip(selected=!vsBot,onClick={vsBot=false;cells=List(9){""};turn="X"},label={Text("2 Players")})
+        }
+        Spacer(Modifier.height(20.dp))
+        LazyVerticalGrid(columns=GridCells.Fixed(3),modifier=Modifier.fillMaxWidth().aspectRatio(1f),userScrollEnabled=false,
+            verticalArrangement=Arrangement.spacedBy(9.dp),horizontalArrangement=Arrangement.spacedBy(9.dp)) {
             items(9) { i ->
                 Box(Modifier.aspectRatio(1f).clip(RoundedCornerShape(18.dp)).background(Panel)
-                    .clickable(enabled = cells[i].isEmpty() && winner == null && cells.any { it.isEmpty() }) {
-                        cells = cells.toMutableList().also { it[i] = turn }
-                        turn = if (turn == "X") "O" else "X"
-                    }, contentAlignment = Alignment.Center) {
-                    Text(cells[i], color = if (cells[i] == "X") Accent else Color(0xFFFFB86B), fontSize = 43.sp, fontWeight = FontWeight.Black)
+                    .clickable(enabled=cells[i].isEmpty() && winner==null && cells.any { it.isEmpty() } && (!vsBot || turn=="X")){play(i)},
+                    contentAlignment=Alignment.Center) {
+                    Text(cells[i],color=if(cells[i]=="X") Accent else Color(0xFFFFB86B),fontSize=43.sp,fontWeight=FontWeight.Black)
                 }
             }
         }
         Spacer(Modifier.height(22.dp))
-        Button(onClick = { cells = List(9) { "" }; turn = "X" }, colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF426A9D))) {
-            Text("New round")
-        }
-        Text("Two players • same device", color = Color(0xFF8998BA), modifier = Modifier.padding(top = 12.dp))
+        Button(onClick={cells=List(9){""};turn="X"},colors=ButtonDefaults.buttonColors(containerColor=Color(0xFF426A9D))){Text("New round")}
+        Text(if(vsBot) "Perfect-play minimax opponent • offline" else "Two players • same device",color=Color(0xFF8998BA),modifier=Modifier.padding(top=12.dp))
     }
 }
 
