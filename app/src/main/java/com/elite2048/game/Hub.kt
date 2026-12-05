@@ -6,6 +6,9 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
@@ -32,6 +35,19 @@ private enum class HubPage { HOME, GAME_2048, TIC_TAC_TOE, CONNECT_FOUR, CHECKER
 
 @Composable
 internal fun EliteGameHub() {
+    val context = LocalContext.current
+    val profilePrefs = remember { context.getSharedPreferences("elite_profile", 0) }
+    var registered by remember { mutableStateOf(profilePrefs.getBoolean("registered", false)) }
+    var displayName by remember { mutableStateOf(profilePrefs.getString("display_name", "") ?: "") }
+    if (!registered) {
+        ArcadeSignupScreen { name, username ->
+            profilePrefs.edit().putBoolean("registered", true).putString("display_name", name)
+                .putString("username", username).apply()
+            displayName = name
+            registered = true
+        }
+        return
+    }
     var page by remember { mutableStateOf(HubPage.HOME) }
     when (page) {
         HubPage.HOME -> HubHome(
@@ -39,7 +55,8 @@ internal fun EliteGameHub() {
             onTicTacToe = { page = HubPage.TIC_TAC_TOE },
             onConnectFour = { page = HubPage.CONNECT_FOUR },
             onCheckers = { page = HubPage.CHECKERS },
-            onMusic = { page = HubPage.MUSIC }
+            onMusic = { page = HubPage.MUSIC },
+            displayName = displayName
         )
         HubPage.GAME_2048 -> GameFrame("2048 ELITE", { page = HubPage.HOME }) { Game2048Screen() }
         HubPage.TIC_TAC_TOE -> GameFrame("TIC TAC TOE", { page = HubPage.HOME }) { TicTacToeGame() }
@@ -50,7 +67,43 @@ internal fun EliteGameHub() {
 }
 
 @Composable
-private fun HubHome(on2048: () -> Unit, onTicTacToe: () -> Unit, onConnectFour: () -> Unit, onCheckers: () -> Unit, onMusic: () -> Unit) {
+private fun ArcadeSignupScreen(onCreate: (String, String) -> Unit) {
+    var name by remember { mutableStateOf("") }
+    var username by remember { mutableStateOf("") }
+    var error by remember { mutableStateOf("") }
+    CompositionLocalProvider(androidx.compose.ui.platform.LocalLayoutDirection provides androidx.compose.ui.unit.LayoutDirection.Rtl) {
+        Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFF3390EC), Color(0xFF1E6FBF), Color(0xFF101A35))))) {
+            Column(Modifier.fillMaxSize().padding(horizontal=26.dp, vertical=30.dp),
+                horizontalAlignment=Alignment.CenterHorizontally, verticalArrangement=Arrangement.Center) {
+                Box(Modifier.size(86.dp).clip(RoundedCornerShape(28.dp)).background(Color.White.copy(alpha=.17f)), contentAlignment=Alignment.Center) {
+                    Text("EA", color=Color.White, fontSize=34.sp, fontWeight=FontWeight.Black)
+                }
+                Spacer(Modifier.height(22.dp))
+                Text("به ELITE ARCADE خوش آمدید", color=Color.White, fontSize=24.sp, fontWeight=FontWeight.Black, textAlign=TextAlign.Center)
+                Text("برای شروع، حساب بازی خودت را بساز", color=Color(0xFFE0EEFF), fontSize=14.sp, modifier=Modifier.padding(top=9.dp, bottom=26.dp))
+                Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(25.dp)).background(Color(0xFFF9FBFF)).padding(20.dp)) {
+                    Text("ساخت حساب کاربری", color=Color(0xFF172642), fontSize=20.sp, fontWeight=FontWeight.Bold)
+                    Text("فقط یک‌بار ثبت‌نام کن و وارد مجموعه بازی‌ها شو.", color=Color(0xFF65748E), fontSize=12.sp, modifier=Modifier.padding(top=5.dp, bottom=16.dp))
+                    OutlinedTextField(value=name, onValueChange={name=it;error=""}, modifier=Modifier.fillMaxWidth(), label={Text("نام نمایشی")}, singleLine=true, shape=RoundedCornerShape(13.dp))
+                    Spacer(Modifier.height(10.dp))
+                    OutlinedTextField(value=username, onValueChange={username=it.filter{ch->ch.isLetterOrDigit()||ch=='_'};error=""}, modifier=Modifier.fillMaxWidth(),
+                        label={Text("نام کاربری")}, singleLine=true, shape=RoundedCornerShape(13.dp),
+                        keyboardOptions=KeyboardOptions(keyboardType=KeyboardType.Ascii), leadingIcon={Text("@",color=Color(0xFF3390EC),fontWeight=FontWeight.Bold)})
+                    if(error.isNotBlank()) Text(error,color=Color(0xFFCE4356),fontSize=12.sp,modifier=Modifier.padding(top=8.dp))
+                    Spacer(Modifier.height(17.dp))
+                    Button(onClick={when {name.trim().length<2->error="نام نمایشی را کامل وارد کن.";username.trim().length<3->error="نام کاربری باید حداقل ۳ حرف باشد.";else->onCreate(name.trim(),username.trim())}},
+                        modifier=Modifier.fillMaxWidth().height(51.dp), shape=RoundedCornerShape(13.dp), colors=ButtonDefaults.buttonColors(containerColor=Color(0xFF3390EC))) {
+                        Text("ساخت حساب و شروع بازی",fontWeight=FontWeight.Bold,fontSize=15.sp)
+                    }
+                }
+                Text("بدون کد تأیید • اطلاعات حساب فقط روی همین دستگاه ذخیره می‌شود",color=Color(0xFFD8E9FF),fontSize=10.sp,textAlign=TextAlign.Center,modifier=Modifier.padding(top=18.dp))
+            }
+        }
+    }
+}
+
+@Composable
+private fun HubHome(on2048: () -> Unit, onTicTacToe: () -> Unit, onConnectFour: () -> Unit, onCheckers: () -> Unit, onMusic: () -> Unit, displayName: String) {
     Column(
         Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFF1C2C50), Night, Color(0xFF080A13))))
             .padding(horizontal = 20.dp, vertical = 24.dp)
