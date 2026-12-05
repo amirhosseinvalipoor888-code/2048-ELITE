@@ -210,7 +210,7 @@ private fun TicTacToeGame() {
             FilterChip(selected=vsBot && bluetoothRole==0,onClick={bluetoothRole=0;vsBot=true;cells=List(9){""};turn="X"},label={Text("Vs AI")})
             FilterChip(selected=!vsBot && bluetoothRole==0,onClick={bluetoothRole=0;vsBot=false;cells=List(9){""};turn="X"},label={Text("2 Players")})
         }
-        BluetoothGamePanel { role -> bluetoothRole=role;vsBot=false;cells=List(9){""};turn="X" }
+        BluetoothGamePanel(onConnected={publish()}) { role -> bluetoothRole=role;vsBot=false;cells=List(9){""};turn="X" }
         LazyVerticalGrid(columns=GridCells.Fixed(3),modifier=Modifier.fillMaxWidth().aspectRatio(1f),userScrollEnabled=false,
             verticalArrangement=Arrangement.spacedBy(9.dp),horizontalArrangement=Arrangement.spacedBy(9.dp)) {
             items(9) { i ->
@@ -325,7 +325,7 @@ private fun ConnectFourGame() {
             FilterChip(selected=vsBot&&bluetoothRole==0,onClick={bluetoothRole=0;vsBot=true;cells=List(42){0};turn=1},label={Text("Vs AI")})
             FilterChip(selected=!vsBot&&bluetoothRole==0,onClick={bluetoothRole=0;vsBot=false;cells=List(42){0};turn=1},label={Text("2 Players")})
         }
-        BluetoothGamePanel { role -> bluetoothRole=role;vsBot=false;cells=List(42){0};turn=1 }
+        BluetoothGamePanel(onConnected={publish()}) { role -> bluetoothRole=role;vsBot=false;cells=List(42){0};turn=1 }
         Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(Color(0xFF234A83)).padding(7.dp),
             verticalArrangement=Arrangement.spacedBy(5.dp)) {
             for(r in 0..5) Row(horizontalArrangement=Arrangement.spacedBy(5.dp)) {
