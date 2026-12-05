@@ -68,9 +68,9 @@ internal fun BackgammonGame(){
   Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceEvenly){Text("YOU "+s.offW+"/15",color=Color(0xFFF3D6A0));Text("BAR "+s.barW+" : "+s.barB,color=Color.White);Text("AI "+s.offB+"/15",color=Color(0xFFE5A5A5))}
   Spacer(Modifier.height(8.dp))
   Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(Color(0xFF6D4935)).padding(8.dp)){
-   Row(horizontalArrangement=Arrangement.spacedBy(3.dp)){for(i in 12..17)BgPoint(i,s.points[i],selected,legal,targets){selected=if(selected==i)-9 else i}}
+   Row(horizontalArrangement=Arrangement.spacedBy(3.dp)){for(i in 12..17)BgPoint(i,s.points[i],selected,legal,targets){idx->val move=targets.firstOrNull{it.to==idx};if(move!=null)play(move)else selected=idx}}
    Spacer(Modifier.height(5.dp))
-   Row(horizontalArrangement=Arrangement.spacedBy(3.dp)){for(i in 11 downTo 6)BgPoint(i,s.points[i],selected,legal,targets){selected=if(selected==i)-9 else i}}
+   Row(horizontalArrangement=Arrangement.spacedBy(3.dp)){for(i in 11 downTo 6)BgPoint(i,s.points[i],selected,legal,targets){idx->val move=targets.firstOrNull{it.to==idx};if(move!=null)play(move)else selected=idx}}
    Divider(color=Color(0xFFB88A5D),thickness=2.dp)
    Row(horizontalArrangement=Arrangement.spacedBy(3.dp)){for(i in 0..5)BgPoint(i,s.points[i],selected,legal,targets){selected=if(selected==i)-9 else i}}
    Spacer(Modifier.height(5.dp))
