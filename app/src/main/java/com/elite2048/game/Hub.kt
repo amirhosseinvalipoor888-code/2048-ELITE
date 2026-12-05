@@ -19,6 +19,8 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
@@ -85,7 +87,7 @@ private fun ArcadeSignupScreen(onCreate:(String,String)->Unit){
  val fc=OutlinedTextFieldDefaults.colors(focusedTextColor=Color.White,unfocusedTextColor=Color(0xFFE5EAF4),focusedBorderColor=Accent,unfocusedBorderColor=Color(0x557E91A8),focusedLabelColor=Accent,unfocusedLabelColor=Color(0xFF8997AA),cursorColor=Accent)
  CompositionLocalProvider(androidx.compose.ui.platform.LocalLayoutDirection provides androidx.compose.ui.unit.LayoutDirection.Rtl){
   Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFF101A2B),Color(0xFF070A10),Color(0xFF020306))))){
-   Column(Modifier.fillMaxSize().padding(horizontal=24.dp,vertical=22.dp),horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.Center){
+   Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal=24.dp,vertical=22.dp),horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.Center){
     Box(Modifier.size(104.dp).clip(RoundedCornerShape(32.dp)).background(Brush.linearGradient(listOf(Color(0x5539DCE0),Color(0x553B286F),Color(0x22101420)))).border(1.dp,Brush.linearGradient(listOf(Accent,Color(0xFF9B6BFF))),RoundedCornerShape(32.dp)),contentAlignment=Alignment.Center){Text("EA",color=Color.White,fontSize=37.sp,fontWeight=FontWeight.Black,letterSpacing=(-2).sp)}
     Spacer(Modifier.height(24.dp))
     Text("به ELITE ARCADE خوش آمدید",color=Color.White,fontSize=23.sp,fontWeight=FontWeight.Black,textAlign=TextAlign.Center)
@@ -108,14 +110,14 @@ private fun ArcadeSignupScreen(onCreate:(String,String)->Unit){
 
 @Composable
 private fun HubHome(on2048:()->Unit,onTicTacToe:()->Unit,onConnectFour:()->Unit,onCheckers:()->Unit,onChess:()->Unit,onBackgammon:()->Unit,onMusic:()->Unit,displayName:String){
- Column(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFF101827),Night,Color(0xFF020306)))).padding(horizontal=19.dp,vertical=22.dp)){
+ Column(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFF101827),Night,Color(0xFF020306)))).verticalScroll(rememberScrollState()).padding(horizontal=19.dp,vertical=22.dp)){
   Row(verticalAlignment=Alignment.CenterVertically){Column(Modifier.weight(1f)){Text("ELITE",color=Color.White,fontSize=14.sp,fontWeight=FontWeight.Black,letterSpacing=5.sp);Text("ARCADE",color=Accent,fontSize=37.sp,fontWeight=FontWeight.Black);Text("THE DARK PLAYGROUND",color=Color(0xFF8293A9),fontSize=10.sp,fontWeight=FontWeight.Bold,letterSpacing=2.sp)}
    Box(Modifier.size(62.dp).clip(RoundedCornerShape(20.dp)).background(Brush.linearGradient(listOf(Color(0x5539DCE0),Color(0x553B286F)))).border(1.dp,Color(0x6679F5ED),RoundedCornerShape(20.dp)),contentAlignment=Alignment.Center){Text("EA",color=Color.White,fontSize=22.sp,fontWeight=FontWeight.Black)}}
   Spacer(Modifier.height(20.dp))
   Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(Color(0x661A2432)).border(1.dp,Color(0x337CE8E0),RoundedCornerShape(18.dp)).padding(14.dp),verticalAlignment=Alignment.CenterVertically){Text("WELCOME BACK",color=Accent,fontSize=9.sp,fontWeight=FontWeight.Bold,letterSpacing=1.5.sp);Spacer(Modifier.width(10.dp));Text(displayName.ifBlank{"PLAYER"},color=Color.White,fontSize=14.sp,fontWeight=FontWeight.SemiBold)}
   Spacer(Modifier.height(20.dp));Text("PLAY NOW",color=Color.White,fontSize=12.sp,fontWeight=FontWeight.Bold,letterSpacing=2.sp);Text("Choose your arena",color=Color(0xFF7E8DA2),fontSize=12.sp,modifier=Modifier.padding(top=4.dp,bottom=12.dp))
   val games=listOf(HubItem("2048","Puzzle • Solo","2048",Color(0xFF37C9D0),on2048),HubItem("Tic Tac Toe","Offline AI • Local multiplayer","XO",Color(0xFF9A75FF),onTicTacToe),HubItem("Connect Four","Tactical AI • Local multiplayer","4",Color(0xFFFFA45C),onConnectFour),HubItem("Checkers","Forced captures • Kings","♟",Color(0xFFE17BAF),onCheckers),HubItem("Chess","Full rules • Offline AI","♚",Color(0xFF9B8BFF),onChess),HubItem("Backgammon","Classic board • Local play","⚄",Color(0xFFE1B36C),onBackgammon),HubItem("Phone Music","Your local audio library","♫",Color(0xFF5BE0B5),onMusic))
-  Column(Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(9.dp)){games.forEach{item->Row(Modifier.fillMaxWidth().weight(1f).clip(RoundedCornerShape(20.dp)).background(Brush.horizontalGradient(listOf(item.color.copy(alpha=.18f),Color(0xAA111722),Color(0x77101520)))).border(1.dp,Color(0x33FFFFFF),RoundedCornerShape(20.dp)).clickable{item.action()}.padding(horizontal=14.dp,vertical=7.dp),verticalAlignment=Alignment.CenterVertically){
+  Column(Modifier.fillMaxWidth(),verticalArrangement=Arrangement.spacedBy(9.dp)){games.forEach{item->Row(Modifier.fillMaxWidth().height(72.dp).clip(RoundedCornerShape(20.dp)).background(Brush.horizontalGradient(listOf(item.color.copy(alpha=.18f),Color(0xAA111722),Color(0x77101520)))).border(1.dp,Color(0x33FFFFFF),RoundedCornerShape(20.dp)).clickable{item.action()}.padding(horizontal=14.dp,vertical=7.dp),verticalAlignment=Alignment.CenterVertically){
    Box(Modifier.size(47.dp).clip(RoundedCornerShape(15.dp)).background(Brush.linearGradient(listOf(item.color.copy(alpha=.8f),item.color.copy(alpha=.25f)))).border(1.dp,Color(0x66FFFFFF),RoundedCornerShape(15.dp)),contentAlignment=Alignment.Center){Text(item.mark,color=Color.White,fontSize=22.sp,fontWeight=FontWeight.Black)}
    Spacer(Modifier.width(13.dp));Column(Modifier.weight(1f)){Text(item.title,color=Color.White,fontSize=16.sp,fontWeight=FontWeight.Bold);Text(item.subtitle,color=Color(0xFF8999AD),fontSize=10.sp,maxLines=1)};Text("›",color=item.color,fontSize=27.sp)
   }}}
@@ -198,7 +200,7 @@ private fun TicTacToeGame() {
         }
         publish()
     }
-    Column(Modifier.fillMaxSize().padding(20.dp),horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.Center) {
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp),horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.Top) {
         Text(winner?.let { if(it=="O" && vsBot) "AI wins this round" else "Player $it wins!" } ?: if(cells.all { it.isNotEmpty() }) "Draw game" else if(vsBot) "Your turn" else "Player $turn's turn",
             color=Color.White,fontSize=22.sp,fontWeight=FontWeight.Bold)
         Spacer(Modifier.height(10.dp))
@@ -313,7 +315,7 @@ private fun ConnectFourGame() {
         publish()
     }
     val winner=when { won(cells,1)->1;won(cells,2)->2;else->0 }
-    Column(Modifier.fillMaxSize().padding(12.dp),horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.Center) {
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(12.dp),horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.Top) {
         Text(when {winner!=0->if(winner==2&&vsBot) "AI wins this round" else "Player $winner wins!";cells.none{it==0}->"Draw game";else->if(vsBot)"Your turn" else "Player $turn's turn"},
             color=Color.White,fontSize=21.sp,fontWeight=FontWeight.Bold)
         Spacer(Modifier.height(8.dp))
@@ -417,7 +419,7 @@ private fun LocalMusicPlayer() {
     LaunchedEffect(player,playing){while(player!=null&&playing){if(!dragging)position=runCatching{player?.currentPosition?:0}.getOrDefault(0);delay(400)}}
     DisposableEffect(Unit){onDispose{player?.release();player=null}}
     fun fmt(ms:Int):String{val sec=ms.coerceAtLeast(0)/1000;return "%d:%02d".format(sec/60,sec%60)}
-    Column(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFF101827),Night,Color(0xFF020306)))).padding(16.dp),
+    Column(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFF101827),Night,Color(0xFF020306)))).verticalScroll(rememberScrollState()).padding(16.dp),
         horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.Center){
         Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(32.dp)).background(Brush.linearGradient(listOf(Color(0xCC182A32),Color(0xAA151A2A),Color(0xAA171323)))).padding(18.dp),
             horizontalAlignment=Alignment.CenterHorizontally){
