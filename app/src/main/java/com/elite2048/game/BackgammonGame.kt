@@ -37,8 +37,9 @@ private fun bgMovesFor(s:BGState,side:Int,die:Int):List<BGMove>{
 }
 private fun bgMove(s:BGState,m:BGMove):BGState{
  val p=s.points.toMutableList();var bw=s.barW;var bb=s.barB;var ow=s.offW;var ob=s.offB
- if(m.from== -1){if(s.turn==1)bw-- else bb--}else p[m.from]-=s.turn
- if(m.to==24)ow++ else if(m.to== -2)ob++ else if(m.hit){if(s.turn==1){p[m.to]=1;bb++}else{p[m.to]= -1;bw++}}else p[m.to]+=s.turn
+ val sign=if(s.turn==1)1 else -1
+ if(m.from== -1){if(s.turn==1)bw-- else bb--}else p[m.from]-=sign
+ if(m.to==24)ow++ else if(m.to== -2)ob++ else if(m.hit){if(s.turn==1){p[m.to]=1;bb++}else{p[m.to]= -1;bw++}}else p[m.to]+=sign
  return s.copy(points=p,barW=bw,barB=bb,offW=ow,offB=ob)
 }
 private fun bgAvailable(s:BGState):List<BGMove>{
