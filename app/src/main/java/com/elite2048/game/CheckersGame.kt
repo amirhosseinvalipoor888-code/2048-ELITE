@@ -108,7 +108,7 @@ internal fun CheckersGame() {
             FilterChip(selected = !vsBot && bluetoothRole==0, onClick = { bluetoothRole=0;vsBot = false; reset() }, label = { Text("2 Players") })
             AssistChip(onClick = { reset() }, label = { Text("New game") })
         }
-        BluetoothGamePanel { role -> bluetoothRole=role;vsBot=false;selected=-1;reset() }
+        BluetoothGamePanel(onConnected={BluetoothMusicSync.sendGame(checkersToJson(board,turn,locked))}) { role -> bluetoothRole=role;vsBot=false;selected=-1;reset() }
         Spacer(Modifier.height(12.dp))
         Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Color(0xFF111722)).padding(5.dp)) {
             for (r in 0..7) Row {
