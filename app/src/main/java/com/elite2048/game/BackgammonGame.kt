@@ -44,8 +44,23 @@ private fun bgMove(s:BGState,m:BGMove):BGState{
 }
 private fun bgAvailable(s:BGState):List<BGMove>{
  if(s.dice.isEmpty())return emptyList()
- val die=s.dice.first();val first=bgMovesFor(s,s.turn,die)
- return if(first.isNotEmpty())first else if(s.dice.size>1)bgMovesFor(s,s.turn,s.dice[1]) else emptyList()
+ fun sequences(st:BGState,remaining:List<Int>,path:List<BGMove>):List<List<BGMove>>{
+  if(remaining.isEmpty())return listOf(path)
+  val choices=remaining.indices.flatMap{idx->bgMovesFor(st,st.turn,remaining[idx]).map{idx to it}}
+  if(choices.isEmpty())return listOf(path)
+  return choices.flatMap{(idx,move)->
+   sequences(bgMove(st,move),remaining.toMutableList().also{it.removeAt(idx)},path+move)
+  }
+ }
+ val all=sequences(s,s.dice,emptyList())
+ val maxUsed=all.maxOfOrNull{it.size}?:0
+ val best=all.filter{it.size==maxUsed}
+ if(maxUsed==1&&s.dice.size==2&&s.dice[0]!=s.dice[1]){
+  val high=s.dice.maxOrNull()!!
+  val highMoves=best.flatMap{it}.filter{it.die==high}
+  if(highMoves.isNotEmpty())return highMoves.distinctBy{listOf(it.from,it.to,it.die)}
+ }
+ return best.mapNotNull{it.firstOrNull()}.distinctBy{listOf(it.from,it.to,it.die)}
 }
 private fun bgFinish(s:BGState,m:BGMove):BGState{
  val next=bgMove(s,m);val d=s.dice.toMutableList();d.remove(m.die);return next.copy(dice=d)
