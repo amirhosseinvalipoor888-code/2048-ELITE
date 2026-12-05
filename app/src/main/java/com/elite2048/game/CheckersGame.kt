@@ -12,6 +12,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -124,10 +125,17 @@ internal fun CheckersGame() {
                             else if (piece?.side == turn && (locked == -1 || locked == i)) selected = i
                         }, contentAlignment = Alignment.Center) {
                         if (piece != null) {
-                            Box(Modifier.fillMaxSize(.76f).clip(RoundedCornerShape(50))
-                                .background(if (piece.side == 1) Color(0xFF252B38) else Color(0xFFF2E8D5)),
+                            Box(Modifier.fillMaxSize(.82f).clip(RoundedCornerShape(50))
+                                .background(Brush.verticalGradient(if (piece.side == 1)
+                                    listOf(Color(0xFF68788D),Color(0xFF171E2B),Color(0xFF080C14))
+                                    else listOf(Color(0xFFFFFFFF),Color(0xFFE9D9B9),Color(0xFF9C8056))))
+                                .border(1.5.dp,if(piece.side==1)Color(0xFF9DB4C9)else Color(0xFFFFF1D2),RoundedCornerShape(50)),
                                 contentAlignment = Alignment.Center) {
-                                if (piece.king) Text("♛", color = if (piece.side == 1) Color(0xFFFFD36B) else Color(0xFF9A6B25), fontSize = 19.sp)
+                                Box(Modifier.fillMaxSize(.76f).clip(RoundedCornerShape(50))
+                                    .border(1.dp,if(piece.side==1)Color(0x6679E8E0)else Color(0x66A57A43),RoundedCornerShape(50)),
+                                    contentAlignment=Alignment.Center) {
+                                    if (piece.king) Text("♛", color = if (piece.side == 1) Color(0xFFFFD36B) else Color(0xFF9A6B25), fontSize = 20.sp)
+                                }
                             }
                         } else if (target) Box(Modifier.size(10.dp).clip(RoundedCornerShape(50)).background(Color.White.copy(alpha=.8f)))
                     }
