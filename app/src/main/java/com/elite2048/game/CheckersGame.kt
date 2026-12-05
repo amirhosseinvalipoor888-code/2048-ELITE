@@ -107,7 +107,7 @@ internal fun CheckersGame() {
         }
         BluetoothGamePanel { role -> bluetoothRole=role;vsBot=false;selected=-1;reset() }
         Spacer(Modifier.height(12.dp))
-        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Color(0xFF19233A)).padding(5.dp)) {
+        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Color(0xFF111722)).padding(5.dp)) {
             for (r in 0..7) Row {
                 for (c in 0..7) {
                     val i = r * 8 + c
