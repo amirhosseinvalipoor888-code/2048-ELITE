@@ -417,18 +417,18 @@ private fun LocalMusicPlayer() {
     LaunchedEffect(player,playing){while(player!=null&&playing){if(!dragging)position=runCatching{player?.currentPosition?:0}.getOrDefault(0);delay(400)}}
     DisposableEffect(Unit){onDispose{player?.release();player=null}}
     fun fmt(ms:Int):String{val sec=ms.coerceAtLeast(0)/1000;return "%d:%02d".format(sec/60,sec%60)}
-    Column(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFF142C3B),Night,Color(0xFF080B13)))).padding(16.dp),
+    Column(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFF101827),Night,Color(0xFF020306)))).padding(16.dp),
         horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.Center){
-        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(32.dp)).background(Brush.linearGradient(listOf(Color(0x664DD6B8),Color(0x553C78B8),Color(0x332D3157)))).padding(18.dp),
+        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(32.dp)).background(Brush.linearGradient(listOf(Color(0xCC182A32),Color(0xAA151A2A),Color(0xAA171323)))).padding(18.dp),
             horizontalAlignment=Alignment.CenterHorizontally){
-            Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(28.dp)).background(Brush.linearGradient(listOf(Color(0xFF3BBAA0),Color(0xFF357CA5),Color(0xFF5954A0)))).padding(1.dp),
+            Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(28.dp)).background(Brush.linearGradient(listOf(Color(0xFF167F83),Color(0xFF3153A0),Color(0xFF6741A0)))).padding(1.dp),
                 contentAlignment=Alignment.Center){
                 Box(Modifier.fillMaxWidth().height(170.dp).clip(RoundedCornerShape(27.dp)).background(Color(0x33202C48)),contentAlignment=Alignment.Center){
                     Text("♫",color=Color.White,fontSize=88.sp,fontWeight=FontWeight.Light)
                 }
             }
             Spacer(Modifier.height(18.dp))
-            Text("ELITE SOUND",color=Color(0xFF8EEAD3),fontSize=10.sp,fontWeight=FontWeight.Bold,letterSpacing=3.sp)
+            Text("ELITE SOUND",color=Color(0xFF65E8E0),fontSize=10.sp,fontWeight=FontWeight.Bold,letterSpacing=3.sp)
             Spacer(Modifier.height(8.dp))
             Text(title,color=Color.White,fontSize=17.sp,fontWeight=FontWeight.Bold,maxLines=2)
             Text(when{loading->"PREPARING AUDIO…";playing->"NOW PLAYING";current!=null->"READY TO PLAY";else->"YOUR PERSONAL LIBRARY"},
@@ -437,7 +437,7 @@ private fun LocalMusicPlayer() {
             Slider(value=if(duration>0)position.toFloat().coerceIn(0f,duration.toFloat()) else 0f,
                 onValueChange={dragging=true;position=it.toInt()},onValueChangeFinished={runCatching{player?.seekTo(position)};BluetoothMusicSync.send(org.json.JSONObject().put("type","seek").put("position",position).toString());dragging=false},
                 valueRange=0f..duration.coerceAtLeast(1).toFloat(),enabled=duration>0,
-                colors=SliderDefaults.colors(thumbColor=Color(0xFF8EEAD3),activeTrackColor=Color(0xFF55CDB1),inactiveTrackColor=Color(0x557F9BB0)))
+                colors=SliderDefaults.colors(thumbColor=Color(0xFF8EEAD3),activeTrackColor=Color(0xFF36BFC0),inactiveTrackColor=Color(0x557F9BB0)))
             Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween){
                 Text(fmt(position),color=Color(0xFFB7C7DA),fontSize=11.sp);Text(fmt(duration),color=Color(0xFFB7C7DA),fontSize=11.sp)
             }
@@ -447,7 +447,7 @@ private fun LocalMusicPlayer() {
                 Surface(onClick={if(tracks.size>1)playIndex(if(shuffle)kotlin.random.Random.nextInt(tracks.size) else index-1)},enabled=tracks.size>1,
                     shape=RoundedCornerShape(18.dp),color=Color(0x333FFFFFF)){Box(Modifier.size(42.dp),contentAlignment=Alignment.Center){Text("◀|",color=Color.White,fontSize=15.sp)}}
                 Surface(onClick={if(player==null){if(current!=null)playIndex(index)}else if(playing){player?.pause();playing=false;BluetoothMusicSync.send("{\"type\":\"pause\"}")}else{player?.start();playing=true;BluetoothMusicSync.send("{\"type\":\"resume\"}")}},
-                    enabled=current!=null&&!loading,shape=RoundedCornerShape(23.dp),color=Color(0xFF69D8BD),border=androidx.compose.foundation.BorderStroke(1.dp,Color(0x88FFFFFF))){
+                    enabled=current!=null&&!loading,shape=RoundedCornerShape(23.dp),color=Color(0xFF65E8E0),border=androidx.compose.foundation.BorderStroke(1.dp,Color(0x88FFFFFF))){
                     Box(Modifier.size(62.dp),contentAlignment=Alignment.Center){Text(if(playing)"Ⅱ" else "▶",color=Color(0xFF102A30),fontSize=25.sp,fontWeight=FontWeight.Black)}
                 }
                 Surface(onClick={if(tracks.size>1)playIndex(if(shuffle)kotlin.random.Random.nextInt(tracks.size) else index+1)},enabled=tracks.size>1,
@@ -464,7 +464,7 @@ private fun LocalMusicPlayer() {
             }
         }
         Spacer(Modifier.height(12.dp))
-        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(Color(0x332D4560)).padding(12.dp)){
+        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(Color(0xAA111722)).padding(12.dp)){
             Text("BLUETOOTH MUSIC SYNC",color=Color(0xFF8EEAD3),fontSize=11.sp,fontWeight=FontWeight.Bold,letterSpacing=1.2.sp)
             Text(btStatus,color=Color(0xFFB7C7DA),fontSize=11.sp,modifier=Modifier.padding(top=4.dp,bottom=8.dp))
             Row(horizontalArrangement=Arrangement.spacedBy(8.dp)){
