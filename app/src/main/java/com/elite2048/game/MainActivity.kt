@@ -39,7 +39,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         window.statusBarColor = android.graphics.Color.rgb(10, 13, 27)
         window.navigationBarColor = android.graphics.Color.rgb(10, 13, 27)
-        setContent { EliteGame() }
+        setContent { EliteGameHub() }
     }
 }
 
@@ -47,7 +47,7 @@ private enum class Move { LEFT, RIGHT, UP, DOWN }
 private data class Snapshot(val board: List<Int>, val score: Int)
 
 @Composable
-private fun EliteGame() {
+internal fun Game2048Screen() {
     val context = LocalContext.current
     val prefs = remember { context.getSharedPreferences("elite2048", 0) }
     val saved = remember {
