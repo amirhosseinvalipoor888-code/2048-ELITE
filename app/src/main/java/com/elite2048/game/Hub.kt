@@ -344,7 +344,7 @@ private fun LocalMusicPlayer() {
     }
     DisposableEffect(Unit){
         BluetoothMusicSync.setCommandListener{incomingBt=it}
-        onDispose{BluetoothMusicSync.close()}
+        onDispose{BluetoothMusicSync.setCommandListener { }}
     }
     val prefs=remember{context.getSharedPreferences("elite_music",0)}
     val tracks=remember{mutableStateListOf<Uri>().also{list->
