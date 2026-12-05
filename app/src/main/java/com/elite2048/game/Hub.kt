@@ -28,7 +28,7 @@ private val Night = Color(0xFF0A0D1B)
 private val Panel = Color(0xFF1B2542)
 private val Accent = Color(0xFF75D9FF)
 
-private enum class HubPage { HOME, GAME_2048, TIC_TAC_TOE, CONNECT_FOUR, MUSIC }
+private enum class HubPage { HOME, GAME_2048, TIC_TAC_TOE, CONNECT_FOUR, CHECKERS, MUSIC }
 
 @Composable
 internal fun EliteGameHub() {
@@ -38,17 +38,19 @@ internal fun EliteGameHub() {
             on2048 = { page = HubPage.GAME_2048 },
             onTicTacToe = { page = HubPage.TIC_TAC_TOE },
             onConnectFour = { page = HubPage.CONNECT_FOUR },
+            onCheckers = { page = HubPage.CHECKERS },
             onMusic = { page = HubPage.MUSIC }
         )
         HubPage.GAME_2048 -> GameFrame("2048 ELITE", { page = HubPage.HOME }) { Game2048Screen() }
         HubPage.TIC_TAC_TOE -> GameFrame("TIC TAC TOE", { page = HubPage.HOME }) { TicTacToeGame() }
         HubPage.CONNECT_FOUR -> GameFrame("CONNECT FOUR", { page = HubPage.HOME }) { ConnectFourGame() }
+        HubPage.CHECKERS -> GameFrame("CHECKERS", { page = HubPage.HOME }) { CheckersGame() }
         HubPage.MUSIC -> GameFrame("MUSIC PLAYER", { page = HubPage.HOME }) { LocalMusicPlayer() }
     }
 }
 
 @Composable
-private fun HubHome(on2048: () -> Unit, onTicTacToe: () -> Unit, onConnectFour: () -> Unit, onMusic: () -> Unit) {
+private fun HubHome(on2048: () -> Unit, onTicTacToe: () -> Unit, onConnectFour: () -> Unit, onCheckers: () -> Unit, onMusic: () -> Unit) {
     Column(
         Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFF1C2C50), Night, Color(0xFF080A13))))
             .padding(horizontal = 20.dp, vertical = 24.dp)
@@ -63,6 +65,7 @@ private fun HubHome(on2048: () -> Unit, onTicTacToe: () -> Unit, onConnectFour: 
             HubItem("2048", "Puzzle • Solo", "2048", Color(0xFF3B9ACB), on2048),
             HubItem("Tic Tac Toe", "Unbeatable offline AI • 2 players", "XO", Color(0xFF8C6AE8), onTicTacToe),
             HubItem("Connect Four", "Tactical AI • 2 players", "4", Color(0xFFE18A47), onConnectFour),
+            HubItem("Checkers", "Classic captures • kings • 2 players", "♟", Color(0xFFB36B9B), onCheckers),
             HubItem("Phone Music", "Play audio from your device", "♫", Color(0xFF319E83), onMusic)
         )
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -87,7 +90,7 @@ private fun HubHome(on2048: () -> Unit, onTicTacToe: () -> Unit, onConnectFour: 
             }
         }
         Spacer(Modifier.weight(1f))
-        Text("OFFLINE READY  •  MORE GAMES COMING IN FUTURE BUILDS", color = Color(0xFF68789F),
+        Text("OFFLINE READY  •  MORE GAMES IN DEVELOPMENT", color = Color(0xFF68789F),
             fontSize = 9.sp, letterSpacing = 1.sp)
     }
 }
