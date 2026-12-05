@@ -138,7 +138,7 @@ internal fun ChessGame(){
   Row(horizontalArrangement=Arrangement.spacedBy(8.dp)){FilterChip(selected=vsAi&&bluetoothRole==0,onClick={bluetoothRole=0;vsAi=true;reset()},label={Text("Vs AI")});FilterChip(selected=!vsAi&&bluetoothRole==0,onClick={bluetoothRole=0;vsAi=false;reset()},label={Text("2 Players")});AssistChip(onClick={::reset},label={Text("New game")})}
   BluetoothGamePanel { role -> bluetoothRole=role;vsAi=false;selected=-1 }
   Spacer(Modifier.height(10.dp))
-  Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Color(0xFF17233A)).padding(4.dp)){
+  Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Color(0xFF111722)).padding(4.dp)){
    for(r in 0..7)Row{for(c in 0..7){val i=r*8+c;val p=state.b[i];val target=targets.any{it.to==i}
     Box(Modifier.weight(1f).aspectRatio(1f).padding(1.dp).clip(RoundedCornerShape(4.dp))
      .background(when{selected==i->Color(0xFF438B9B);target->Color(0xFF557E67);(r+c)%2==0->Color(0xFFE7DDC8);else->Color(0xFF65748C)})
