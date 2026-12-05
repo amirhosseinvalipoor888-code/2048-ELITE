@@ -215,10 +215,13 @@ private fun TicTacToeGame() {
             verticalArrangement=Arrangement.spacedBy(9.dp),horizontalArrangement=Arrangement.spacedBy(9.dp)) {
             items(9) { i ->
                 val myTurn = bluetoothRole==0 || (bluetoothRole==1 && turn=="X") || (bluetoothRole==2 && turn=="O")
-                Box(Modifier.aspectRatio(1f).clip(RoundedCornerShape(18.dp)).background(Panel)
+                Box(Modifier.aspectRatio(1f).clip(RoundedCornerShape(18.dp))
+                    .background(Brush.linearGradient(listOf(Color(0xCC1D2A39),Color(0xCC0A1019))))
+                    .border(1.dp,Color(0x447CE8E0),RoundedCornerShape(18.dp))
                     .clickable(enabled=cells[i].isEmpty() && winner==null && cells.any { it.isEmpty() } && (!vsBot || turn=="X") && myTurn){play(i)},
                     contentAlignment=Alignment.Center) {
-                    Text(cells[i],color=if(cells[i]=="X") Accent else Color(0xFFFFB86B),fontSize=43.sp,fontWeight=FontWeight.Black)
+                    if(cells[i].isNotEmpty()) Text(cells[i],color=if(cells[i]=="X") Accent else Color(0xFFFFB86B),fontSize=43.sp,fontWeight=FontWeight.Black)
+                    else Box(Modifier.fillMaxSize(.18f).clip(RoundedCornerShape(50)).background(Color(0x337CE8E0)))
                 }
             }
         }
@@ -326,14 +329,15 @@ private fun ConnectFourGame() {
             FilterChip(selected=!vsBot&&bluetoothRole==0,onClick={bluetoothRole=0;vsBot=false;cells=List(42){0};turn=1},label={Text("2 Players")})
         }
         BluetoothGamePanel(onConnected={publish()}) { role -> bluetoothRole=role;vsBot=false;cells=List(42){0};turn=1 }
-        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(Color(0xFF234A83)).padding(7.dp),
+        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(Brush.verticalGradient(listOf(Color(0xFF315D9C),Color(0xFF18335E),Color(0xFF0B172D)))).border(1.dp,Color(0x6678BFFF),RoundedCornerShape(18.dp)).padding(7.dp),
             verticalArrangement=Arrangement.spacedBy(5.dp)) {
             for(r in 0..5) Row(horizontalArrangement=Arrangement.spacedBy(5.dp)) {
                 for(col in 0..6) {
                     val value=cells[r*7+col]
                     val myTurn=bluetoothRole==0||(bluetoothRole==1&&turn==1)||(bluetoothRole==2&&turn==2)
-                    Box(Modifier.weight(1f).aspectRatio(1f).clip(RoundedCornerShape(50))
-                        .background(when(value){1->Color(0xFFFFC857);2->Color(0xFFFF6B6B);else->Color(0xFF142B4D)})
+                    Box(Modifier.weight(1f).aspectRatio(1f).padding(2.dp).clip(RoundedCornerShape(50))
+                        .background(if(value==0)Color(0xFF0B1C35)else Brush.verticalGradient(if(value==1)listOf(Color(0xFFFFF0A5),Color(0xFFFFC857),Color(0xFFB36B24))else listOf(Color(0xFFFFB0B0),Color(0xFFE34D68),Color(0xFF7C183B))))
+                        .border(1.dp,if(value==0)Color(0x335C8CC8)else Color(0x99FFFFFF),RoundedCornerShape(50))
                         .clickable(enabled=winner==0&&cells.any{it==0}&&(!vsBot||turn==1)&&myTurn){drop(col)})
                 }
             }
