@@ -336,7 +336,7 @@ private fun ConnectFourGame() {
                     val value=cells[r*7+col]
                     val myTurn=bluetoothRole==0||(bluetoothRole==1&&turn==1)||(bluetoothRole==2&&turn==2)
                     Box(Modifier.weight(1f).aspectRatio(1f).padding(2.dp).clip(RoundedCornerShape(50))
-                        .background(if(value==0)Color(0xFF0B1C35)else Brush.verticalGradient(if(value==1)listOf(Color(0xFFFFF0A5),Color(0xFFFFC857),Color(0xFFB36B24))else listOf(Color(0xFFFFB0B0),Color(0xFFE34D68),Color(0xFF7C183B))))
+                        .background(Brush.verticalGradient(if(value==0)listOf(Color(0xFF18304F),Color(0xFF0B1C35))else if(value==1)listOf(Color(0xFFFFF0A5),Color(0xFFFFC857),Color(0xFFB36B24))else listOf(Color(0xFFFFB0B0),Color(0xFFE34D68),Color(0xFF7C183B))))
                         .border(1.dp,if(value==0)Color(0x335C8CC8)else Color(0x99FFFFFF),RoundedCornerShape(50))
                         .clickable(enabled=winner==0&&cells.any{it==0}&&(!vsBot||turn==1)&&myTurn){drop(col)})
                 }
