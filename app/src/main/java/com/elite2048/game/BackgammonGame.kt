@@ -128,7 +128,7 @@ internal fun BackgammonGame(){
   if(s.dice.isEmpty()){diceRollId++;s=bgRoll(s);publish()}
  }
  LaunchedEffect(s.dice,s.turn,bluetoothRole,ai){
-  if(bluetoothRole!=0 && s.dice.isNotEmpty() && legal.isEmpty()){
+  if(s.dice.isNotEmpty() && legal.isEmpty() && (bluetoothRole==0 || s.turn==bluetoothRole)){
    delay(350)
    if(s.dice.isNotEmpty() && bgAvailable(s).isEmpty()) finish()
   }
