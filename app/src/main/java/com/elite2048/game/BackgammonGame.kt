@@ -70,18 +70,73 @@ private fun bgAI(s:BGState)=bgAvailable(s).maxByOrNull{(if(it.hit)100 else 0)+(i
 
 @Composable
 internal fun BackgammonGame(){
- var s by remember{mutableStateOf(bgInitial())};var selected by remember{mutableIntStateOf(-9)};var ai by remember{mutableStateOf(true)};var thinking by remember{mutableStateOf(false)}
- val legal=remember(s){bgAvailable(s)};val targets=legal.filter{it.from==selected}
- fun finish(){s=s.copy(turn=3-s.turn,dice=emptyList());selected= -9}
- fun play(m:BGMove){s=bgFinish(s,m);selected= -9;if(s.dice.isEmpty()||bgAvailable(s).isEmpty())finish()}
- fun roll(){if(s.dice.isEmpty())s=bgRoll(s)}
- LaunchedEffect(s,ai){if(ai&&s.turn==2&&s.offB<15){if(s.dice.isEmpty()){delay(300);roll()}else if(legal.isNotEmpty()){thinking=true;delay(280);bgAI(s)?.let{play(it)};thinking=false}else finish()}}
+ var s by remember{mutableStateOf(bgInitial())}
+ var selected by remember{mutableIntStateOf(-9)}
+ var ai by remember{mutableStateOf(true)}
+ var thinking by remember{mutableStateOf(false)}
+ var bluetoothRole by remember{mutableIntStateOf(0)}
+ var incomingState by remember{mutableStateOf("")}
+ val legal=remember(s){bgAvailable(s)}
+ val targets=legal.filter{it.from==selected}
+
+ DisposableEffect(Unit){
+  BluetoothMusicSync.setGameListener{incomingState=it}
+  onDispose{BluetoothMusicSync.setGameListener(null)}
+ }
+ LaunchedEffect(incomingState){
+  if(incomingState.isNotBlank())runCatching{
+   val j=org.json.JSONObject(incomingState)
+   if(j.optString("type")=="game_backgammon_state"){
+    val arr=j.getJSONArray("points")
+    require(arr.length()==24)
+    val points=(0 until 24).map{arr.getInt(it)}
+    val diceArr=j.getJSONArray("dice")
+    val dice=(0 until diceArr.length()).map{diceArr.getInt(it)}
+    s=BGState(points,j.getInt("barW"),j.getInt("barB"),j.getInt("offW"),j.getInt("offB"),j.getInt("turn"),dice)
+    selected= -9
+   }
+  }
+ }
+ fun publish(){
+  if(bluetoothRole!=0){
+   val points=org.json.JSONArray();s.points.forEach{points.put(it)}
+   val dice=org.json.JSONArray();s.dice.forEach{dice.put(it)}
+   BluetoothMusicSync.sendGame(org.json.JSONObject().put("type","game_backgammon_state")
+    .put("points",points).put("barW",s.barW).put("barB",s.barB)
+    .put("offW",s.offW).put("offB",s.offB).put("turn",s.turn).put("dice",dice).toString())
+  }
+ }
+ fun finish(){s=s.copy(turn=3-s.turn,dice=emptyList());selected= -9;publish()}
+ fun play(m:BGMove){
+  if(bluetoothRole!=0&&s.turn!=bluetoothRole)return
+  s=bgFinish(s,m);selected= -9
+  if(s.dice.isEmpty()||bgAvailable(s).isEmpty())finish() else publish()
+ }
+ fun roll(){
+  if(bluetoothRole!=0&&s.turn!=bluetoothRole)return
+  if(s.dice.isEmpty()){s=bgRoll(s);publish()}
+ }
+ LaunchedEffect(s,ai,bluetoothRole){
+  if(bluetoothRole==0&&ai&&s.turn==2&&s.offB<15){
+   if(s.dice.isEmpty()){delay(300);roll()}
+   else if(legal.isNotEmpty()){thinking=true;delay(280);bgAI(s)?.let{play(it)};thinking=false}
+   else finish()
+  }
+ }
  Column(Modifier.fillMaxSize().padding(12.dp),horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.Center){
   Text("BACKGAMMON",color=Color.White,fontSize=22.sp,fontWeight=FontWeight.Black,letterSpacing=2.sp)
-  Text(when{ s.offW>=15->"You win!";s.offB>=15->"AI wins!";thinking->"AI is thinking…";s.dice.isEmpty()->if(s.turn==1)"Your turn — roll dice" else "AI turn";else->if(s.turn==1)"Your move" else "AI is playing"},color=Color(0xFF9FB6D8),modifier=Modifier.padding(6.dp))
-  Row(horizontalArrangement=Arrangement.spacedBy(8.dp)){FilterChip(selected=ai,onClick={ai=true;s=bgInitial();selected= -9},label={Text("Vs AI")});FilterChip(selected=!ai,onClick={ai=false;s=bgInitial();selected= -9},label={Text("2 Players")});AssistChip(onClick={s=bgInitial();selected= -9},label={Text("New game")})}
-  Spacer(Modifier.height(8.dp))
-  Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceEvenly,verticalAlignment=Alignment.CenterVertically){Text("YOU "+s.offW+"/15",color=Color(0xFFF3D6A0));Text("BAR "+s.barW+" : "+s.barB,color=Color.White,modifier=Modifier.clickable(enabled=s.turn==1&&s.barW>0&&!thinking){selected= -1}.padding(6.dp));Text("AI "+s.offB+"/15",color=Color(0xFFE5A5A5))}
+  Text(when{s.offW>=15->"You win!";s.offB>=15->"AI wins!";thinking->"AI is thinking…";s.dice.isEmpty()->if(s.turn==1)"Your turn — roll dice" else if(ai)"AI turn" else "Player 2 — roll dice";else->if(s.turn==1)"Your move" else if(ai)"AI is playing" else "Player 2's move"},color=Color(0xFF9FB6D8),modifier=Modifier.padding(6.dp))
+  Row(horizontalArrangement=Arrangement.spacedBy(8.dp)){
+   FilterChip(selected=ai&&bluetoothRole==0,onClick={bluetoothRole=0;ai=true;s=bgInitial();selected= -9},label={Text("Vs AI")})
+   FilterChip(selected=!ai&&bluetoothRole==0,onClick={bluetoothRole=0;ai=false;s=bgInitial();selected= -9},label={Text("2 Players")})
+  }
+  BluetoothGamePanel{role->bluetoothRole=role;ai=false;s=bgInitial();selected= -9}
+  Spacer(Modifier.height(6.dp))
+  Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceEvenly,verticalAlignment=Alignment.CenterVertically){
+   Text("YOU "+s.offW+"/15",color=Color(0xFFF3D6A0))
+   Text("BAR "+s.barW+" : "+s.barB,color=Color.White,modifier=Modifier.clickable(enabled=s.turn==1&&s.barW>0&&!thinking&&(bluetoothRole==0||bluetoothRole==1)){selected= -1}.padding(6.dp))
+   Text("OPPONENT "+s.offB+"/15",color=Color(0xFFE5A5A5))
+  }
   Spacer(Modifier.height(8.dp))
   Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(Color(0xFF6D4935)).padding(8.dp)){
    Row(horizontalArrangement=Arrangement.spacedBy(3.dp)){for(i in 12..17)BgPoint(i,s.points[i],selected,legal,targets){idx->val move=targets.firstOrNull{it.to==idx};if(move!=null)play(move)else selected=idx}}
@@ -93,8 +148,11 @@ internal fun BackgammonGame(){
    Row(horizontalArrangement=Arrangement.spacedBy(3.dp)){for(i in 23 downTo 18)BgPoint(i,s.points[i],selected,legal,targets){idx->val move=targets.firstOrNull{it.to==idx};if(move!=null)play(move)else selected=idx}}
   }
   Spacer(Modifier.height(10.dp))
-  Row(horizontalArrangement=Arrangement.spacedBy(8.dp),verticalAlignment=Alignment.CenterVertically){s.dice.forEach{AssistChip(onClick={},label={Text(it.toString(),fontSize=17.sp,fontWeight=FontWeight.Bold)})};if(s.dice.isEmpty()&&s.offW<15&&s.offB<15)Button(onClick=::roll,enabled=!thinking&&(!ai||s.turn==1)){Text("ROLL DICE")}}
-  Text("Bar entry • hitting blots • doubles • bearing off • offline AI",color=Color(0xFF8293B5),fontSize=9.sp,modifier=Modifier.padding(top=10.dp))
+  Row(horizontalArrangement=Arrangement.spacedBy(8.dp),verticalAlignment=Alignment.CenterVertically){
+   s.dice.forEach{AssistChip(onClick={},label={Text(it.toString(),fontSize=17.sp,fontWeight=FontWeight.Bold)})}
+   if(s.dice.isEmpty()&&s.offW<15&&s.offB<15)Button(onClick=::roll,enabled=!thinking&&(bluetoothRole==0||s.turn==bluetoothRole)&&(!ai||s.turn==1)){Text("ROLL DICE")}
+  }
+  Text(if(bluetoothRole!=0)"Local multiplayer • Host = light pieces • Joined phone = dark pieces" else "Bar entry • hitting blots • doubles • bearing off • offline AI",color=Color(0xFF8293B5),fontSize=9.sp,modifier=Modifier.padding(top=10.dp))
  }
 }
 
