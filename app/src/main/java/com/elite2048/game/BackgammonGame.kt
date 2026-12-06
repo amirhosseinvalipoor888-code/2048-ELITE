@@ -107,7 +107,7 @@ internal fun BackgammonGame(){
  val diceRotation by animateFloatAsState(targetValue=diceRollId*720f,animationSpec=tween(900),label="dice-roll")
  val diceScale by animateFloatAsState(targetValue=if(diceRollId%2==1)1.08f else 1f,animationSpec=spring(dampingRatio=.38f,stiffness=650f),label="dice-bounce")
  var bluetoothRole by remember{mutableIntStateOf(0)}
- var matchConnected by remember{mutableStateOf(BluetoothMusicSync.connected)}
+ var matchConnected by remember{mutableStateOf(false)}
  var incomingState by remember{mutableStateOf("")}
  val legal=remember(s){bgAvailable(s)}
  val targets=legal.filter{it.from==selected}
@@ -189,9 +189,9 @@ internal fun BackgammonGame(){
   Text(when{s.offW>=15->"LIGHT WINS";s.offB>=15->"DARK WINS";thinking->"AI THINKING";s.dice.isEmpty()->if(s.turn==1)"LIGHT TO MOVE" else "DARK TO MOVE";else->if(s.turn==1)"LIGHT • SELECT A CHECKER" else "DARK • SELECT A CHECKER"},
    color=if(s.turn==1)Color(0xFFFFE6B4)else Color(0xFFB7C9E6),fontSize=if(matchConnected)12.sp else 11.sp,fontWeight=FontWeight.Bold,letterSpacing=1.sp)
   Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceEvenly,verticalAlignment=Alignment.CenterVertically){
-   Text("LIGHT  undefined/15",color=Color(0xFFF3D6A0),fontSize=12.sp,fontWeight=FontWeight.Bold)
-   Text("BAR  undefined : undefined",color=Color.White,fontSize=12.sp,modifier=Modifier.clickable(enabled=s.turn==1&&s.barW>0&&!thinking&&(bluetoothRole==0||bluetoothRole==1)){selected= -1}.padding(6.dp))
-   Text("DARK  undefined/15",color=Color(0xFFB7C9E6),fontSize=12.sp,fontWeight=FontWeight.Bold)
+   Text("LIGHT  ${s.offW}/15",color=Color(0xFFF3D6A0),fontSize=12.sp,fontWeight=FontWeight.Bold)
+   Text("BAR  ${s.barW} : ${s.barB}",color=Color.White,fontSize=12.sp,modifier=Modifier.clickable(enabled=s.turn==1&&s.barW>0&&!thinking&&(bluetoothRole==0||bluetoothRole==1)){selected= -1}.padding(6.dp))
+   Text("DARK  ${s.offB}/15",color=Color(0xFFB7C9E6),fontSize=12.sp,fontWeight=FontWeight.Bold)
   }
   BGBoard(
    state=s,selected=selected,legal=legal,
