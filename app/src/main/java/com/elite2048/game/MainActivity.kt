@@ -36,23 +36,46 @@ import org.json.JSONArray
 import kotlin.math.abs
 import kotlin.random.Random
 
+private fun applyImmersiveSystemBars(activity: android.app.Activity) {
+    @Suppress("DEPRECATION")
+    activity.window.decorView.systemUiVisibility =
+        View.SYSTEM_UI_FLAG_FULLSCREEN or
+        View.SYSTEM_UI_FLAG_HIDE_NAVIGATION or
+        View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY or
+        View.SYSTEM_UI_FLAG_LAYOUT_STABLE or
+        View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN or
+        View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
+}
+
 internal fun setMultiplayerImmersive(context: Context, enabled: Boolean) {
     val activity = context as? android.app.Activity ?: return
     activity.runOnUiThread {
-        activity.requestedOrientation = if (enabled) android.content.pm.ActivityInfo.SCREEN_ORIENTATION_PORTRAIT else android.content.pm.ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
-        activity.window.decorView.systemUiVisibility = if (enabled) {
-            View.SYSTEM_UI_FLAG_FULLSCREEN or View.SYSTEM_UI_FLAG_HIDE_NAVIGATION or
-                View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY or View.SYSTEM_UI_FLAG_LAYOUT_STABLE
-        } else View.SYSTEM_UI_FLAG_VISIBLE
+        activity.requestedOrientation = if (enabled)
+            android.content.pm.ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
+        else android.content.pm.ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+        // Keep status bar (clock, battery and notifications) and navigation bar
+        // hidden throughout the app, even after multiplayer disconnects.
+        applyImmersiveSystemBars(activity)
     }
 }
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        window.statusBarColor = android.graphics.Color.rgb(5, 6, 9)
-        window.navigationBarColor = android.graphics.Color.rgb(5, 6, 9)
+        window.statusBarColor = android.graphics.Color.TRANSPARENT
+        window.navigationBarColor = android.graphics.Color.TRANSPARENT
+        applyImmersiveSystemBars(this)
         setContent { EliteGameHub() }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        applyImmersiveSystemBars(this)
+    }
+
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        if (hasFocus) applyImmersiveSystemBars(this)
     }
 }
 
