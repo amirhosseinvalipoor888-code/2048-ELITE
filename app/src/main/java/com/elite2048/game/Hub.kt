@@ -108,7 +108,7 @@ internal fun EliteGameHub() {
         HubPage.CONNECT_FOUR -> GameFrame("CONNECT FOUR", { page = HubPage.HOME }) { ConnectFourGame() }
         HubPage.CHECKERS -> GameFrame("CHECKERS", { page = HubPage.HOME }) { CheckersGame() }
         HubPage.CHESS -> GameFrame("CHESS", { page = HubPage.HOME }) { ChessGame() }
-        HubPage.BACKGAMMON -> GameFrame("BACKGAMMON", { page = HubPage.HOME }) { BackgammonGame() }
+        HubPage.BACKGAMMON -> GameFrame("BACKGAMMON", { page = HubPage.HOME }, immersive = true) { BackgammonGame() }
         HubPage.MUSIC -> GameFrame("MUSIC PLAYER", { page = HubPage.HOME }) { LocalMusicPlayer() }
         HubPage.MULTIPLAYER -> GameFrame("LOCAL MULTIPLAYER", { page = HubPage.HOME }) { LocalMultiplayerHub(onSelect = { page = it }) }
     }
