@@ -97,6 +97,7 @@ internal fun CheckersGame() {
 
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(12.dp), horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Top) {
+  GameArtwork(2,"Checkers")
         Text("CHECKERS", color = Color.White, fontSize = 23.sp, fontWeight = FontWeight.Black, letterSpacing = 2.sp)
         Text(when {
             winner == 1 -> "Dark wins!"
