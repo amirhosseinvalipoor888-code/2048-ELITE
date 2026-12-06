@@ -24,6 +24,7 @@ import androidx.compose.foundation.border
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.spring
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -80,7 +81,19 @@ private fun bgFinish(s:BGState,m:BGMove):BGState{
  val next=bgMove(s,m);val d=s.dice.toMutableList();d.remove(m.die);return next.copy(dice=d)
 }
 private fun bgRoll(s:BGState):BGState{val a=Random.nextInt(1,7);val b=Random.nextInt(1,7);return s.copy(dice=if(a==b)List(4){a}else listOf(maxOf(a,b),minOf(a,b)))}
-private fun bgAI(s:BGState)=bgAvailable(s).maxByOrNull{(if(it.hit)100 else 0)+(if(it.to==24||it.to== -2)80 else 0)+if(it.from>=0)kotlin.math.abs(s.points[it.from]) else 0}
+private fun bgEvaluate(s:BGState):Double{
+ var whitePip=0;var blackPip=0;var madeWhite=0;var madeBlack=0;var blotsWhite=0;var blotsBlack=0
+ s.points.forEachIndexed{i,v->
+  if(v>0){whitePip+=v*(24-i);if(v>=2)madeWhite++;if(v==1)blotsWhite++}
+  if(v<0){blackPip+=(-v)*(i+1);if(v<=-2)madeBlack++;if(v== -1)blotsBlack++}
+ }
+ return s.offB*125.0-s.offW*140.0+s.barW*48.0-s.barB*52.0+
+  madeBlack*9.0-madeWhite*9.0+blotsWhite*6.0-blotsBlack*7.0+
+  (whitePip-blackPip)*.55
+}
+private fun bgAI(s:BGState)=bgAvailable(s).maxByOrNull{
+ bgEvaluate(bgFinish(s,it))+(if(it.hit)12.0 else 0.0)+(if(it.to==24||it.to== -2)8.0 else 0.0)
+}
 
 @Composable
 internal fun BackgammonGame(){
@@ -90,6 +103,7 @@ internal fun BackgammonGame(){
  var thinking by remember{mutableStateOf(false)}
  var diceRollId by remember{mutableIntStateOf(0)}
  val diceRotation by animateFloatAsState(targetValue=diceRollId*720f,animationSpec=tween(900),label="dice-roll")
+ val diceScale by animateFloatAsState(targetValue=if(diceRollId%2==1)1.08f else 1f,animationSpec=spring(dampingRatio=.38f,stiffness=650f),label="dice-bounce")
  var bluetoothRole by remember{mutableIntStateOf(0)}
  var incomingState by remember{mutableStateOf("")}
  val legal=remember(s){bgAvailable(s)}
@@ -176,7 +190,7 @@ internal fun BackgammonGame(){
   Spacer(Modifier.height(10.dp))
   Row(Modifier.fillMaxWidth().padding(vertical=8.dp),horizontalArrangement=Arrangement.Center,verticalAlignment=Alignment.CenterVertically){
    if(s.dice.isEmpty()&&s.offW<15&&s.offB<15){
-    BGDie(0,Modifier.size(48.dp).graphicsLayer{rotationX=diceRotation;rotationY=diceRotation*.7f;rotationZ=diceRotation*.35f;cameraDistance=12f*density})
+    BGDie(0,Modifier.size(48.dp).graphicsLayer{rotationX=diceRotation;rotationY=diceRotation*.7f;rotationZ=diceRotation*.35f;cameraDistance=12f*density;scaleX=diceScale;scaleY=diceScale})
     Spacer(Modifier.width(13.dp))
     BGDie(0,Modifier.size(48.dp).graphicsLayer{rotationX=-diceRotation;rotationY=diceRotation*.8f;rotationZ=-diceRotation*.3f;cameraDistance=12f*density})
     Spacer(Modifier.width(14.dp))
@@ -188,7 +202,7 @@ internal fun BackgammonGame(){
     s.dice.forEachIndexed{idx,value->
      BGDie(value,Modifier.padding(horizontal=4.dp).size(48.dp).graphicsLayer{
       rotationX=if(idx%2==0)diceRotation else -diceRotation
-      rotationY=diceRotation*.7f;rotationZ=diceRotation*.3f;cameraDistance=12f*density
+      rotationY=diceRotation*.7f;rotationZ=diceRotation*.3f;cameraDistance=12f*density;scaleX=diceScale;scaleY=diceScale
      })
     }
    }
