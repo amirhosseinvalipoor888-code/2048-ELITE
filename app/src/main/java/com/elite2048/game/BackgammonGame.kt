@@ -141,6 +141,7 @@ internal fun BackgammonGame(){
   }
  }
  Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(12.dp),horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.Top){
+  GameArtwork(3,"Backgammon")
   Text("BACKGAMMON",color=Color.White,fontSize=22.sp,fontWeight=FontWeight.Black,letterSpacing=2.sp)
   Text(when{s.offW>=15->"You win!";s.offB>=15->"AI wins!";thinking->"AI is thinking…";s.dice.isEmpty()->if(s.turn==1)"Your turn — roll dice" else if(ai)"AI turn" else "Player 2 — roll dice";else->if(s.turn==1)"Your move" else if(ai)"AI is playing" else "Player 2's move"},color=Color(0xFF9FB6D8),modifier=Modifier.padding(6.dp))
   Row(horizontalArrangement=Arrangement.spacedBy(8.dp)){
