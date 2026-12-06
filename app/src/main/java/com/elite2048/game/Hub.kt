@@ -1,6 +1,7 @@
 package com.elite2048.game
 
 import android.Manifest
+import android.graphics.BitmapFactory
 import android.bluetooth.BluetoothAdapter
 import android.bluetooth.BluetoothDevice
 import android.content.Intent
@@ -11,6 +12,7 @@ import android.os.Looper
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.border
 import androidx.compose.foundation.background
@@ -32,9 +34,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.FilterQuality
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
@@ -145,10 +151,7 @@ private fun HubHome(on2048:()->Unit,onTicTacToe:()->Unit,onConnectFour:()->Unit,
      .background(Brush.radialGradient(listOf(Color(0x995B4BBD),Color(0x55313C83),Color(0x00101630)))))
     Box(Modifier.align(Alignment.CenterEnd).padding(end=35.dp).size(150.dp).clip(RoundedCornerShape(100.dp))
      .background(Brush.radialGradient(listOf(Color(0x553E8DFF),Color(0x223E4C91),Color.Transparent))))
-    Text("♞",Modifier.align(Alignment.BottomEnd).padding(end=25.dp,bottom=20.dp),fontSize=78.sp,color=Color(0xFFE6D9FF))
-    Text("♚",Modifier.align(Alignment.CenterEnd).padding(end=83.dp,bottom=20.dp),fontSize=104.sp,color=Color(0xFFF4ECFF))
-    Box(Modifier.align(Alignment.CenterEnd).padding(end=52.dp).width(125.dp).height(2.dp)
-     .background(Brush.horizontalGradient(listOf(Color.Transparent,Color(0xFF9D57FF),Color(0xFF66CFFF),Color.Transparent))))
+    ArcadeSprite(1,Modifier.align(Alignment.CenterEnd).padding(end=13.dp).size(190.dp))
     Column(Modifier.align(Alignment.CenterStart).padding(start=18.dp).width(175.dp)){
      Text("THE",color=Color.White,fontSize=10.sp,fontWeight=FontWeight.Bold,letterSpacing=3.sp)
      Text("ELITE",color=Color(0xFFEDE5FF),fontSize=30.sp,fontWeight=FontWeight.Black,letterSpacing=1.sp)
@@ -266,37 +269,32 @@ private fun DockItem(icon:String,label:String,selected:Boolean,modifier:Modifier
 
 @Composable
 private fun ArcadeArtwork(title:String,accent:Color){
- when(title){
-  "2048" -> Row(horizontalArrangement=Arrangement.spacedBy(4.dp),verticalAlignment=Alignment.CenterVertically){
-   listOf("2","8","16","4","2048").forEachIndexed{i,v->Box(Modifier.size(if(i==4)43.dp else 35.dp).clip(RoundedCornerShape(9.dp))
-    .background(Brush.verticalGradient(listOf(accent.copy(alpha=.9f),Color(0xFF25113D))))
-    .border(1.dp,Color(0xFFFFD18A),RoundedCornerShape(9.dp)),contentAlignment=Alignment.Center){
-    Text(v,color=Color.White,fontSize=if(v=="2048")10.sp else 14.sp,fontWeight=FontWeight.Black)
-   }}
-  }
-  "Chess" -> Row(horizontalArrangement=Arrangement.spacedBy(9.dp),verticalAlignment=Alignment.CenterVertically){
-   Text("♚",color=Color(0xFFF0E8FF),fontSize=62.sp);Text("♞",color=Color(0xFFC8B6FF),fontSize=53.sp)
-  }
-  "Checkers" -> Column(verticalArrangement=Arrangement.spacedBy(4.dp)){
-   repeat(2){r->Row(horizontalArrangement=Arrangement.spacedBy(8.dp)){repeat(3){c->Box(Modifier.size(28.dp).clip(RoundedCornerShape(50))
-    .background(if((r+c)%2==0)Brush.radialGradient(listOf(Color.White,Color(0xFFB5B7D1)))else Brush.radialGradient(listOf(Color(0xFF22243B),Color.Black)))
-    .border(1.dp,Color(0xFFB8A7FF),RoundedCornerShape(50)))}}}
-  }
-  "Backgammon" -> Column(horizontalAlignment=Alignment.CenterHorizontally){
-   Row(horizontalArrangement=Arrangement.spacedBy(12.dp)){repeat(2){Text("⚄",color=Color.White,fontSize=32.sp)}}
-   Row(horizontalArrangement=Arrangement.spacedBy(5.dp)){repeat(5){i->Box(Modifier.width(9.dp).height(25.dp).background(if(i%2==0)Color(0xFFB67AFF)else Color(0xFF56CFE1),RoundedCornerShape(3.dp)))}}
-  }
-  "Connect Four" -> Column(verticalArrangement=Arrangement.spacedBy(4.dp),modifier=Modifier.clip(RoundedCornerShape(10.dp)).background(Color(0xFF172E67)).padding(5.dp)){
-   repeat(3){r->Row(horizontalArrangement=Arrangement.spacedBy(4.dp)){repeat(6){c->Box(Modifier.size(15.dp).clip(RoundedCornerShape(50))
-    .background(if(r==2&&c in 1..4)Brush.radialGradient(listOf(Color(0xFFFF5C63),Color(0xFF8A102B)))else Brush.radialGradient(listOf(Color(0xFF0B1028),Color(0xFF050916))))
-    .border(1.dp,Color(0xFF4D8FFF),RoundedCornerShape(50)))}}}
-  }
-  else -> Column(verticalArrangement=Arrangement.spacedBy(3.dp)){
-   repeat(2){Row(horizontalArrangement=Arrangement.spacedBy(4.dp)){repeat(2){c->Box(Modifier.size(37.dp).clip(RoundedCornerShape(7.dp))
-    .background(Color(0xFF10152B)).border(1.dp,accent.copy(alpha=.8f),RoundedCornerShape(7.dp)),contentAlignment=Alignment.Center){
-     Text(if((it+c)%2==0)"✕" else "○",color=if(c==0)Color(0xFFB56CFF)else Color(0xFF36DFFF),fontSize=26.sp,fontWeight=FontWeight.Bold)
-    }}}}
-  }
+ val index=when(title){
+  "2048"->0
+  "Chess"->1
+  "Checkers"->2
+  "Backgammon"->3
+  "Connect Four"->4
+  else->5
+ }
+ ArcadeSprite(index,Modifier.fillMaxSize())
+}
+
+@Composable
+private fun ArcadeSprite(index:Int,modifier:Modifier=Modifier){
+ val context=LocalContext.current
+ val bitmap=remember {
+  BitmapFactory.decodeResource(context.resources,R.drawable.arcade_art_sheet).asImageBitmap()
+ }
+ Canvas(modifier){
+  val safeIndex=index.coerceIn(0,5)
+  drawImage(
+   image=bitmap,
+   srcOffset=IntOffset((safeIndex%3)*128,(safeIndex/3)*128),
+   srcSize=IntSize(128,128),
+   dstSize=IntSize(size.width.toInt(),size.height.toInt()),
+   filterQuality=FilterQuality.High
+  )
  }
 }
 
