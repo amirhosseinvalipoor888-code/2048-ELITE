@@ -1,6 +1,7 @@
 package com.elite2048.game
 
 import android.Manifest
+import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.bluetooth.BluetoothAdapter
 import android.bluetooth.BluetoothDevice
