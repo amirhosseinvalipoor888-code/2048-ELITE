@@ -123,6 +123,7 @@ internal fun Game2048Screen() {
             .padding(horizontal = 20.dp, vertical = 18.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
+        GameArtwork(0,"2048")
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Text("2048", color = Color.White, fontSize = 39.sp, fontWeight = FontWeight.Black, letterSpacing = (-1).sp)
