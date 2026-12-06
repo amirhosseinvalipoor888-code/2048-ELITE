@@ -113,105 +113,193 @@ private fun ArcadeSignupScreen(onCreate:(String,String)->Unit){
 @Composable
 private fun HubHome(on2048:()->Unit,onTicTacToe:()->Unit,onConnectFour:()->Unit,onCheckers:()->Unit,onChess:()->Unit,onBackgammon:()->Unit,onMusic:()->Unit,onMultiplayer:()->Unit,displayName:String){
  var showSettings by remember { mutableStateOf(false) }
+ var showStats by remember { mutableStateOf(false) }
  val games=listOf(
-  HubItem("2048","Merge & Grow","▦",Color(0xFFE7AE4F),on2048),
-  HubItem("Chess","Think & Win","♚",Color(0xFF9B88F4),onChess),
-  HubItem("Checkers","Strategize & Win","●",Color(0xFFD47AA9),onCheckers),
-  HubItem("Backgammon","Roll & Play","⚄",Color(0xFFE3B45E),onBackgammon),
-  HubItem("Connect Four","Connect & Win","●",Color(0xFF48B8E8),onConnectFour),
-  HubItem("Tic Tac Toe","Play & Win","✕",Color(0xFF4ED4C5),onTicTacToe)
+  HubItem("2048","Merge & Grow","2048",Color(0xFFFFB34F),on2048),
+  HubItem("Chess","Think & Win","♚",Color(0xFFB99BFF),onChess),
+  HubItem("Checkers","Strategize & Win","●",Color(0xFFE78BC7),onCheckers),
+  HubItem("Backgammon","Roll & Play","⚄",Color(0xFFFFC56D),onBackgammon),
+  HubItem("Connect Four","Connect & Win","●",Color(0xFF48BFFF),onConnectFour),
+  HubItem("Tic Tac Toe","Play & Win","✕",Color(0xFF45E6E0),onTicTacToe)
  )
- Box(Modifier.fillMaxSize().background(Color(0xFF080811))){
-  Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(start=16.dp,end=16.dp,top=18.dp,bottom=100.dp)){
-   // Header: exact single-logo composition from the supplied reference.
-   Row(Modifier.fillMaxWidth().height(62.dp),verticalAlignment=Alignment.CenterVertically){
+ Box(Modifier.fillMaxSize().background(Color(0xFF02030A))){
+  Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(start=12.dp,end=12.dp,top=12.dp,bottom=112.dp)){
+   Row(Modifier.fillMaxWidth().padding(horizontal=5.dp),verticalAlignment=Alignment.CenterVertically){
     Column(Modifier.weight(1f)){
-     Text("E L I T E",color=Color(0xFFF4F3FA),fontSize=14.sp,fontWeight=FontWeight.Bold,letterSpacing=3.5.sp)
-     Text("ARCADE",color=Color(0xFFB88BFF),fontSize=32.sp,fontWeight=FontWeight.Medium,letterSpacing=(-.5).sp,lineHeight=34.sp)
-     Text("P L A Y   •   C O N N E C T   •   E N J O Y",color=Color(0xFF8F91A9),fontSize=7.5.sp,fontWeight=FontWeight.Bold,letterSpacing=1.sp)
+     Text("ELITE",color=Color.White,fontSize=11.sp,fontWeight=FontWeight.Bold,letterSpacing=5.sp)
+     Text("ARCADE",color=Color(0xFFC28BFF),fontSize=30.sp,fontWeight=FontWeight.Black,letterSpacing=1.sp,lineHeight=32.sp)
+     Text("—  Play  •  Connect  •  Enjoy  —",color=Color(0xFFA9A7C0),fontSize=9.sp,letterSpacing=.3.sp)
     }
-    Box(Modifier.size(58.dp).clip(RoundedCornerShape(22.dp))
-      .background(Brush.linearGradient(listOf(Color(0xFF29204F),Color(0xFF102E43),Color(0xFF07515A))))
-      .border(1.dp,Brush.linearGradient(listOf(Color(0xFF9A79F7),Color(0xFF55D8E5))),RoundedCornerShape(22.dp))
-      .clickable{showSettings=true},contentAlignment=Alignment.Center){
-      Text("♛",color=Color.White,fontSize=34.sp,fontWeight=FontWeight.Normal)
-    }
-   }
-   Spacer(Modifier.height(20.dp))
-   // Wide hero panel with the same proportions, gradient and two-column content as reference.
-   Box(Modifier.fillMaxWidth().height(170.dp).clip(RoundedCornerShape(28.dp))
-    .background(Brush.linearGradient(listOf(Color(0xFF1C1734),Color(0xFF101A2B),Color(0xFF09131F))))
-    .border(1.dp,Brush.linearGradient(listOf(Color(0xFF9B72E9),Color(0xFF477F9B),Color(0xFF4BBDD0))),RoundedCornerShape(28.dp))){
-    Box(Modifier.align(Alignment.CenterEnd).padding(end=24.dp).size(145.dp).clip(RoundedCornerShape(100.dp))
-     .background(Brush.radialGradient(listOf(Color(0x554F7CB5),Color(0x22302A64),Color.Transparent))))
-    Text("♔",Modifier.align(Alignment.CenterEnd).padding(end=38.dp),color=Color(0xFFF0EAFE),fontSize=86.sp,fontWeight=FontWeight.Light)
-    Column(Modifier.align(Alignment.CenterStart).padding(start=19.dp)){
-     Text("THE DARK",color=Color(0xFFF1EFF8),fontSize=10.sp,fontWeight=FontWeight.Bold,letterSpacing=1.8.sp)
-     Text("PLAYGROUND",color=Color(0xFFC19AFF),fontSize=20.sp,fontWeight=FontWeight.Bold,letterSpacing=(-.3).sp)
-     Text("Your next move starts here.",color=Color(0xFF9BA5BB),fontSize=9.sp,modifier=Modifier.padding(top=6.dp))
-     Spacer(Modifier.height(12.dp))
-     Row(horizontalArrangement=Arrangement.spacedBy(5.dp)){repeat(3){Box(Modifier.size(5.dp).clip(RoundedCornerShape(50)).background(if(it==0)Color(0xFFB98CFF)else Color(0xFF526078)))}}
+    Row(horizontalArrangement=Arrangement.spacedBy(9.dp)){
+     GlassRoundButton("♫",Color(0xFFB879FF)){onMusic()}
+     GlassRoundButton("▥",Color(0xFF7CCBFF)){showStats=true}
+     GlassRoundButton("⚙",Color(0xFFB6D7FF)){showSettings=true}
     }
    }
-   Spacer(Modifier.height(20.dp))
+   Spacer(Modifier.height(13.dp))
+   // Cinematic hero panel: layered planet glow, chess king and knight silhouettes.
+   Box(Modifier.fillMaxWidth().height(222.dp).clip(RoundedCornerShape(24.dp))
+    .background(Brush.linearGradient(listOf(Color(0xFF08091B),Color(0xFF10102B),Color(0xFF020711))))
+    .border(1.dp,Brush.linearGradient(listOf(Color(0xFFB67AFF),Color(0xFF4D8BFF),Color(0xFF37D9E7))),RoundedCornerShape(24.dp))){
+    Box(Modifier.align(Alignment.CenterEnd).padding(end=18.dp).size(190.dp).clip(RoundedCornerShape(100.dp))
+     .background(Brush.radialGradient(listOf(Color(0x995B4BBD),Color(0x55313C83),Color(0x00101630)))))
+    Box(Modifier.align(Alignment.CenterEnd).padding(end=35.dp).size(150.dp).clip(RoundedCornerShape(100.dp))
+     .background(Brush.radialGradient(listOf(Color(0x553E8DFF),Color(0x223E4C91),Color.Transparent))))
+    Text("♞",Modifier.align(Alignment.BottomEnd).padding(end=25.dp,bottom=20.dp),fontSize=78.sp,color=Color(0xFFE6D9FF))
+    Text("♚",Modifier.align(Alignment.CenterEnd).padding(end=83.dp,bottom=20.dp),fontSize=104.sp,color=Color(0xFFF4ECFF))
+    Box(Modifier.align(Alignment.CenterEnd).padding(end=52.dp).width(125.dp).height(2.dp)
+     .background(Brush.horizontalGradient(listOf(Color.Transparent,Color(0xFF9D57FF),Color(0xFF66CFFF),Color.Transparent))))
+    Column(Modifier.align(Alignment.CenterStart).padding(start=18.dp).width(175.dp)){
+     Text("THE",color=Color.White,fontSize=10.sp,fontWeight=FontWeight.Bold,letterSpacing=3.sp)
+     Text("ELITE",color=Color(0xFFEDE5FF),fontSize=30.sp,fontWeight=FontWeight.Black,letterSpacing=1.sp)
+     Text("PLAYGROUND",color=Color(0xFFC18AFF),fontSize=18.sp,fontWeight=FontWeight.Bold,letterSpacing=1.sp)
+     Text("Your next move starts here.",color=Color(0xFFA9B1C9),fontSize=9.sp,modifier=Modifier.padding(top=7.dp))
+     Spacer(Modifier.height(13.dp))
+     Row(horizontalArrangement=Arrangement.spacedBy(5.dp)){repeat(3){Box(Modifier.size(if(it==0)7.dp else 5.dp).clip(RoundedCornerShape(50)).background(if(it==0)Color(0xFFC27BFF)else Color(0xFF626A94)))}}
+    }
+   }
+   Spacer(Modifier.height(17.dp))
    Row(verticalAlignment=Alignment.CenterVertically){
     Column(Modifier.weight(1f)){
-     Text("CHOOSE YOUR ARENA",color=Color(0xFFF1F0F7),fontSize=12.sp,fontWeight=FontWeight.Bold,letterSpacing=1.2.sp)
-     Text("Six ways to challenge yourself",color=Color(0xFF858BA2),fontSize=9.sp,modifier=Modifier.padding(top=3.dp))
+     Text("CHOOSE YOUR ARENA",color=Color.White,fontSize=13.sp,fontWeight=FontWeight.Bold,letterSpacing=1.5.sp)
+     Text("Six ways to challenge yourself",color=Color(0xFF9A9BB2),fontSize=9.sp,modifier=Modifier.padding(top=3.dp))
     }
-    Text("OFFLINE READY",color=Color(0xFF73D9D0),fontSize=7.sp,fontWeight=FontWeight.Bold)
+    Text("● OFFLINE READY",color=Color(0xFF73E6D9),fontSize=8.sp,fontWeight=FontWeight.Bold)
    }
-   Spacer(Modifier.height(12.dp))
+   Spacer(Modifier.height(11.dp))
    games.chunked(2).forEach { rowItems ->
-    Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(10.dp)){
+    Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(9.dp)){
      rowItems.forEach { item ->
-      Column(Modifier.weight(1f).height(150.dp).clip(RoundedCornerShape(27.dp))
-       .background(Brush.verticalGradient(listOf(item.color.copy(alpha=.24f),Color(0xFF111522),Color(0xFF0A0D17))))
-       .border(1.dp,Brush.linearGradient(listOf(item.color.copy(alpha=.9f),Color(0x667F8EAA),item.color.copy(alpha=.42f))),RoundedCornerShape(27.dp))
-       .clickable{item.action()}.padding(start=11.dp,end=11.dp,top=10.dp,bottom=10.dp)){
-       Box(Modifier.fillMaxWidth().weight(1f),contentAlignment=Alignment.Center){
-        Box(Modifier.size(72.dp).clip(RoundedCornerShape(23.dp))
-         .background(Brush.linearGradient(listOf(item.color.copy(alpha=.43f),Color(0x3310182B))))
-         .border(1.dp,item.color.copy(alpha=.9f),RoundedCornerShape(23.dp)),contentAlignment=Alignment.Center){
-         Text(item.mark,color=Color.White,fontSize=if(item.title=="2048")31.sp else if(item.title=="Tic Tac Toe")51.sp else 39.sp,fontWeight=FontWeight.Normal)
-        }
+      Column(Modifier.weight(1f).height(184.dp).clip(RoundedCornerShape(23.dp))
+       .background(Brush.verticalGradient(listOf(item.color.copy(alpha=.20f),Color(0xFF101222),Color(0xFF03050D))))
+       .border(1.dp,Brush.linearGradient(listOf(item.color.copy(alpha=.95f),Color(0xFF222A54),Color(0xFF36CFEA))),RoundedCornerShape(23.dp))
+       .clickable{item.action()}.padding(9.dp)){
+       Box(Modifier.fillMaxWidth().weight(1f).clip(RoundedCornerShape(17.dp))
+        .background(Brush.radialGradient(listOf(item.color.copy(alpha=.27f),Color(0xFF090B1A),Color(0xFF02040B)))),
+        contentAlignment=Alignment.Center){
+        ArcadeArtwork(item.title,item.color)
        }
-       Row(verticalAlignment=Alignment.CenterVertically){
+       Row(Modifier.fillMaxWidth().padding(start=2.dp,top=5.dp),verticalAlignment=Alignment.CenterVertically){
         Column(Modifier.weight(1f)){
-         Text(item.title,color=Color(0xFFF5F4F9),fontSize=12.sp,fontWeight=FontWeight.SemiBold)
-         Text(item.subtitle,color=Color(0xFF9699AD),fontSize=8.sp,modifier=Modifier.padding(top=3.dp))
+         Text(item.title,color=Color.White,fontSize=13.sp,fontWeight=FontWeight.SemiBold)
+         Text(item.subtitle,color=Color(0xFFB2B0C7),fontSize=9.sp,modifier=Modifier.padding(top=3.dp))
         }
-        Text("›",color=item.color,fontSize=25.sp,fontWeight=FontWeight.Bold)
+        Box(Modifier.size(29.dp).clip(RoundedCornerShape(50)).background(Color(0x4410182B))
+         .border(1.dp,Brush.linearGradient(listOf(item.color,Color(0xFF7ADFFF))),RoundedCornerShape(50)),contentAlignment=Alignment.Center){
+         Text("›",color=Color.White,fontSize=23.sp,lineHeight=23.sp)
+        }
        }
       }
      }
     }
-    Spacer(Modifier.height(10.dp))
+    Spacer(Modifier.height(9.dp))
    }
-  }
-  // Floating circular glass dock, kept fixed while the arena cards scroll.
-  Row(Modifier.align(Alignment.BottomCenter).padding(bottom=12.dp)
-   .clip(RoundedCornerShape(40.dp))
-   .background(Brush.horizontalGradient(listOf(Color(0xEE211A36),Color(0xEE101B2A),Color(0xEE0B3037))))
-   .border(1.dp,Color(0x667C8BC4),RoundedCornerShape(40.dp))
-   .padding(horizontal=13.dp,vertical=9.dp),
-   horizontalArrangement=Arrangement.spacedBy(18.dp),verticalAlignment=Alignment.CenterVertically){
-   listOf("♟","♫","♙","⚙").forEachIndexed{index,icon->
-    val action=when(index){0->({});1->onMusic;2->onMultiplayer;else->({showSettings=true})}
-    Column(horizontalAlignment=Alignment.CenterHorizontally,modifier=Modifier.clickable{action()}){
-     Box(Modifier.size(38.dp).clip(RoundedCornerShape(50))
-      .background(if(index==0)Color(0x554F347A)else Color(0x332D5264))
-      .border(1.dp,if(index==0)Color(0xFFB78CFF)else Color(0x667C9EBC),RoundedCornerShape(50)),
-      contentAlignment=Alignment.Center){Text(icon,color=Color.White,fontSize=19.sp)}
+   // Wide neon music deck with genuine entry into the full music player.
+   Row(Modifier.fillMaxWidth().height(91.dp).clip(RoundedCornerShape(22.dp))
+    .background(Brush.horizontalGradient(listOf(Color(0xFF160B2D),Color(0xFF080D1C),Color(0xFF061C2B))))
+    .border(1.dp,Brush.linearGradient(listOf(Color(0xFFB65BFF),Color(0xFF4259C8),Color(0xFF32D6E8))),RoundedCornerShape(22.dp))
+    .clickable{onMusic()}.padding(horizontal=12.dp),verticalAlignment=Alignment.CenterVertically){
+    Text("♫",color=Color(0xFFD58AFF),fontSize=48.sp)
+    Column(Modifier.weight(1f).padding(start=9.dp)){
+     Text("Music Player",color=Color.White,fontSize=14.sp,fontWeight=FontWeight.SemiBold)
+     Text("Listen to Your Music",color=Color(0xFFA7A8C1),fontSize=9.sp,modifier=Modifier.padding(top=3.dp))
+    }
+    Row(Modifier.clip(RoundedCornerShape(30.dp)).background(Color(0x66050715))
+     .border(1.dp,Color(0x557A78C8),RoundedCornerShape(30.dp)).padding(horizontal=7.dp,vertical=7.dp),
+     verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(6.dp)){
+     MiniMusicControl("|◀"){onMusic()}
+     MiniMusicControl("▶",true){onMusic()}
+     MiniMusicControl("▶|"){onMusic()}
     }
    }
   }
-  if(showSettings) AlertDialog(onDismissRequest={showSettings=false},containerColor=Color(0xFF111827),
+  // Persistent three-section glass dock, just like the reference.
+  Row(Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(start=12.dp,end=12.dp,bottom=10.dp)
+   .height(76.dp).clip(RoundedCornerShape(38.dp))
+   .background(Brush.horizontalGradient(listOf(Color(0xF5100924),Color(0xF50A1022),Color(0xF5061B29))))
+   .border(1.dp,Brush.linearGradient(listOf(Color(0xFFB45DFF),Color(0xFF4D6FD8),Color(0xFF39D9EA))),RoundedCornerShape(38.dp))
+   .padding(horizontal=8.dp),verticalAlignment=Alignment.CenterVertically){
+   DockItem("🎮","Games",true,Modifier.weight(1f)){}
+   Box(Modifier.width(1.dp).height(37.dp).background(Color(0x665D6A9C)))
+   DockItem("♫","Music",false,Modifier.weight(1f)){onMusic()}
+   Box(Modifier.width(1.dp).height(37.dp).background(Color(0x665D6A9C)))
+   DockItem("♧","Multiplayer",false,Modifier.weight(1f)){onMultiplayer()}
+  }
+  if(showSettings) AlertDialog(onDismissRequest={showSettings=false},containerColor=Color(0xFF101222),
    title={Text("ELITE ARCADE SETTINGS",color=Color.White)},
-   text={Text("Dark glass interface • Immersive display • Local profile: ${displayName.ifBlank{"Guest"}}",color=Color(0xFFB8C3D4))},
-   confirmButton={TextButton(onClick={showSettings=false}){Text("Done",color=Color(0xFFB78CFF))}})
+   text={Text("Neon glass theme • Local profile: ${displayName.ifBlank{"Guest"}}",color=Color(0xFFB8C3D4))},
+   confirmButton={TextButton(onClick={showSettings=false}){Text("Done",color=Color(0xFFC28BFF))}})
+  if(showStats) AlertDialog(onDismissRequest={showStats=false},containerColor=Color(0xFF101222),
+   title={Text("YOUR ARCADE",color=Color.White)},
+   text={Text("Six games • Offline play available • Music library stored on this device",color=Color(0xFFB8C3D4))},
+   confirmButton={TextButton(onClick={showStats=false}){Text("Close",color=Color(0xFF70DDE8))}})
  }
 }
+
+@Composable
+private fun GlassRoundButton(icon:String,tint:Color,onClick:()->Unit){
+ Box(Modifier.size(39.dp).clip(RoundedCornerShape(50))
+  .background(Brush.radialGradient(listOf(Color(0xFF242044),Color(0xFF070A14))))
+  .border(1.dp,Brush.linearGradient(listOf(tint.copy(alpha=.9f),Color(0x887D9BCE))),RoundedCornerShape(50))
+  .clickable{onClick()},contentAlignment=Alignment.Center){
+  Text(icon,color=Color.White,fontSize=21.sp,fontWeight=FontWeight.Medium)
+ }
+}
+
+@Composable
+private fun MiniMusicControl(icon:String,primary:Boolean=false,onClick:()->Unit){
+ Box(Modifier.size(if(primary)48.dp else 31.dp).clip(RoundedCornerShape(50))
+  .background(if(primary)Brush.radialGradient(listOf(Color(0xFF5C1C9A),Color(0xFF100B24))) else Brush.radialGradient(listOf(Color(0x443A426F),Color(0x220A1020))))
+  .border(1.dp,if(primary)Color(0xFFB66CFF)else Color(0x557F9BC8),RoundedCornerShape(50))
+  .clickable{onClick()},contentAlignment=Alignment.Center){
+  Text(icon,color=Color.White,fontSize=if(primary)20.sp else 12.sp,fontWeight=FontWeight.Bold)
+ }
+}
+
+@Composable
+private fun DockItem(icon:String,label:String,selected:Boolean,modifier:Modifier=Modifier,onClick:()->Unit){
+ Column(modifier.fillMaxHeight().clickable{onClick()},horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.Center){
+  Text(icon,color=if(selected)Color(0xFFD27CFF)else Color(0xFFB9C1D8),fontSize=24.sp)
+  Text(label,color=if(selected)Color(0xFFD27CFF)else Color(0xFFB9C1D8),fontSize=10.sp,fontWeight=if(selected)FontWeight.Bold else FontWeight.Normal)
+ }
+}
+
+@Composable
+private fun ArcadeArtwork(title:String,accent:Color){
+ when(title){
+  "2048" -> Row(horizontalArrangement=Arrangement.spacedBy(4.dp),verticalAlignment=Alignment.CenterVertically){
+   listOf("2","8","16","4","2048").forEachIndexed{i,v->Box(Modifier.size(if(i==4)43.dp else 35.dp).clip(RoundedCornerShape(9.dp))
+    .background(Brush.verticalGradient(listOf(accent.copy(alpha=.9f),Color(0xFF25113D))))
+    .border(1.dp,Color(0xFFFFD18A),RoundedCornerShape(9.dp)),contentAlignment=Alignment.Center){
+    Text(v,color=Color.White,fontSize=if(v=="2048")10.sp else 14.sp,fontWeight=FontWeight.Black)
+   }}
+  }
+  "Chess" -> Row(horizontalArrangement=Arrangement.spacedBy(9.dp),verticalAlignment=Alignment.CenterVertically){
+   Text("♚",color=Color(0xFFF0E8FF),fontSize=62.sp);Text("♞",color=Color(0xFFC8B6FF),fontSize=53.sp)
+  }
+  "Checkers" -> Column(verticalArrangement=Arrangement.spacedBy(4.dp)){
+   repeat(2){r->Row(horizontalArrangement=Arrangement.spacedBy(8.dp)){repeat(3){c->Box(Modifier.size(28.dp).clip(RoundedCornerShape(50))
+    .background(if((r+c)%2==0)Brush.radialGradient(listOf(Color.White,Color(0xFFB5B7D1)))else Brush.radialGradient(listOf(Color(0xFF22243B),Color.Black)))
+    .border(1.dp,Color(0xFFB8A7FF),RoundedCornerShape(50)))}}}
+  }
+  "Backgammon" -> Column(horizontalAlignment=Alignment.CenterHorizontally){
+   Row(horizontalArrangement=Arrangement.spacedBy(12.dp)){repeat(2){Text("⚄",color=Color.White,fontSize=32.sp)}}
+   Row(horizontalArrangement=Arrangement.spacedBy(5.dp)){repeat(5){i->Box(Modifier.width(9.dp).height(25.dp).background(if(i%2==0)Color(0xFFB67AFF)else Color(0xFF56CFE1),RoundedCornerShape(3.dp)))}}
+  }
+  "Connect Four" -> Column(verticalArrangement=Arrangement.spacedBy(4.dp),modifier=Modifier.clip(RoundedCornerShape(10.dp)).background(Color(0xFF172E67)).padding(5.dp)){
+   repeat(3){r->Row(horizontalArrangement=Arrangement.spacedBy(4.dp)){repeat(6){c->Box(Modifier.size(15.dp).clip(RoundedCornerShape(50))
+    .background(if(r==2&&c in 1..4)Brush.radialGradient(listOf(Color(0xFFFF5C63),Color(0xFF8A102B)))else Brush.radialGradient(listOf(Color(0xFF0B1028),Color(0xFF050916))))
+    .border(1.dp,Color(0xFF4D8FFF),RoundedCornerShape(50)))}}}
+  }
+  else -> Column(verticalArrangement=Arrangement.spacedBy(3.dp)){
+   repeat(2){Row(horizontalArrangement=Arrangement.spacedBy(4.dp)){repeat(2){c->Box(Modifier.size(37.dp).clip(RoundedCornerShape(7.dp))
+    .background(Color(0xFF10152B)).border(1.dp,accent.copy(alpha=.8f),RoundedCornerShape(7.dp)),contentAlignment=Alignment.Center){
+     Text(if((it+c)%2==0)"✕" else "○",color=if(c==0)Color(0xFFB56CFF)else Color(0xFF36DFFF),fontSize=26.sp,fontWeight=FontWeight.Bold)
+    }}}}
+  }
+ }
+}
+
 private data class HubItem(val title: String, val subtitle: String, val mark: String, val color: Color, val action: () -> Unit)
 
 @Composable
