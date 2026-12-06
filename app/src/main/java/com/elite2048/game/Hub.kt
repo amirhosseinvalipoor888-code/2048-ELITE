@@ -42,7 +42,7 @@ private val Night = Color(0xFF050609)
 private val Panel = Color(0xCC111722)
 private val Accent = Color(0xFF65E8E0)
 
-private enum class HubPage { HOME, GAME_2048, TIC_TAC_TOE, CONNECT_FOUR, CHECKERS, CHESS, BACKGAMMON, MUSIC }
+private enum class HubPage { HOME, GAME_2048, TIC_TAC_TOE, CONNECT_FOUR, CHECKERS, CHESS, BACKGAMMON, MUSIC, MULTIPLAYER }
 
 @Composable
 internal fun EliteGameHub() {
@@ -69,6 +69,7 @@ internal fun EliteGameHub() {
             onChess = { page = HubPage.CHESS },
             onBackgammon = { page = HubPage.BACKGAMMON },
             onMusic = { page = HubPage.MUSIC },
+            onMultiplayer = { page = HubPage.MULTIPLAYER },
             displayName = displayName
         )
         HubPage.GAME_2048 -> GameFrame("2048 ELITE", { page = HubPage.HOME }) { Game2048Screen() }
@@ -78,6 +79,7 @@ internal fun EliteGameHub() {
         HubPage.CHESS -> GameFrame("CHESS", { page = HubPage.HOME }) { ChessGame() }
         HubPage.BACKGAMMON -> GameFrame("BACKGAMMON", { page = HubPage.HOME }) { BackgammonGame() }
         HubPage.MUSIC -> GameFrame("MUSIC PLAYER", { page = HubPage.HOME }) { LocalMusicPlayer() }
+        HubPage.MULTIPLAYER -> GameFrame("LOCAL MULTIPLAYER", { page = HubPage.HOME }) { LocalMultiplayerHub(onSelect = { page = it }) }
     }
 }
 
@@ -109,7 +111,8 @@ private fun ArcadeSignupScreen(onCreate:(String,String)->Unit){
 }
 
 @Composable
-private fun HubHome(on2048:()->Unit,onTicTacToe:()->Unit,onConnectFour:()->Unit,onCheckers:()->Unit,onChess:()->Unit,onBackgammon:()->Unit,onMusic:()->Unit,displayName:String){
+private fun HubHome(on2048:()->Unit,onTicTacToe:()->Unit,onConnectFour:()->Unit,onCheckers:()->Unit,onChess:()->Unit,onBackgammon:()->Unit,onMusic:()->Unit,onMultiplayer:()->Unit,displayName:String){
+ var showSettings by remember { mutableStateOf(false) }
  val games=listOf(
   HubItem("2048","Merge & Grow","▦",Color(0xFFFFB64A),on2048),
   HubItem("Chess","Think & Win","♚",Color(0xFF9B8BFF),onChess),
@@ -125,8 +128,12 @@ private fun HubHome(on2048:()->Unit,onTicTacToe:()->Unit,onConnectFour:()->Unit,
     Text("ARCADE",color=Color(0xFFB78CFF),fontSize=34.sp,fontWeight=FontWeight.Black,letterSpacing=1.sp)
     Text("PLAY  •  CONNECT  •  ENJOY",color=Color(0xFF8F9BB7),fontSize=9.sp,fontWeight=FontWeight.Bold,letterSpacing=1.5.sp)
    }
-   Box(Modifier.size(58.dp).clip(RoundedCornerShape(20.dp)).background(Brush.linearGradient(listOf(Color(0xFF5538A8),Color(0xFF121D36),Color(0xFF0A6470)))).border(1.dp,Color(0x887DDBFF),RoundedCornerShape(20.dp)),contentAlignment=Alignment.Center){
-    Text("♛",color=Color.White,fontSize=35.sp,fontWeight=FontWeight.Black)
+   Row(horizontalArrangement=Arrangement.spacedBy(8.dp)){
+    listOf("♫","▥","⚙").forEachIndexed { index,icon ->
+     Box(Modifier.size(43.dp).clip(RoundedCornerShape(50)).background(Brush.linearGradient(listOf(Color(0xCC282044),Color(0xCC101C2B)))).border(1.dp,Color(0x887E9EFF),RoundedCornerShape(50)).clickable {
+      when(index){0->onMusic();1->onMultiplayer();else->showSettings=true}
+     },contentAlignment=Alignment.Center){Text(icon,color=Color.White,fontSize=22.sp,fontWeight=FontWeight.Bold)}
+    }
    }
   }
   Spacer(Modifier.height(18.dp))
@@ -163,14 +170,27 @@ private fun HubHome(on2048:()->Unit,onTicTacToe:()->Unit,onConnectFour:()->Unit,
    }
    Spacer(Modifier.height(10.dp))
   }
-  Row(Modifier.fillMaxWidth().height(74.dp).clip(RoundedCornerShape(21.dp))
+  Row(Modifier.fillMaxWidth().height(76.dp).clip(RoundedCornerShape(21.dp))
    .background(Brush.horizontalGradient(listOf(Color(0xFF241448),Color(0xFF111827),Color(0xFF082D38))))
-   .border(1.dp,Color(0x667F72D7),RoundedCornerShape(21.dp)).clickable{onMusic()}.padding(horizontal=16.dp),
+   .border(1.dp,Color(0x667F72D7),RoundedCornerShape(21.dp)).padding(horizontal=14.dp),
    verticalAlignment=Alignment.CenterVertically){
    Text("♫",color=Color(0xFFB78CFF),fontSize=34.sp,fontWeight=FontWeight.Bold)
-   Column(Modifier.weight(1f).padding(start=13.dp)){Text("MUSIC PLAYER",color=Color.White,fontSize=13.sp,fontWeight=FontWeight.Bold);Text("Play music from your phone",color=Color(0xFF98A6BC),fontSize=9.sp)}
-   Text("▶",color=Color(0xFF74E8E0),fontSize=24.sp)
+   Column(Modifier.weight(1f).padding(start=13.dp)){Text("MUSIC PLAYER",color=Color.White,fontSize=13.sp,fontWeight=FontWeight.Bold);Text("Listen to your music",color=Color(0xFF98A6BC),fontSize=9.sp)}
+   Row(horizontalArrangement=Arrangement.spacedBy(8.dp),verticalAlignment=Alignment.CenterVertically){
+    Text("Ⅱ",Modifier.clip(RoundedCornerShape(50)).background(Color(0x552D2450)).clickable{onMusic()}.padding(10.dp),color=Color.White,fontSize=16.sp)
+    Text("▶",Modifier.clip(RoundedCornerShape(50)).background(Color(0x664A238A)).clickable{onMusic()}.padding(12.dp),color=Color.White,fontSize=21.sp)
+   }
   }
+  Spacer(Modifier.height(12.dp))
+  Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(Brush.horizontalGradient(listOf(Color(0xDD1B1230),Color(0xDD101827),Color(0xDD082D38)))).border(1.dp,Color(0x667D9EFF),RoundedCornerShape(22.dp)).padding(vertical=13.dp),verticalAlignment=Alignment.CenterVertically){
+   Column(Modifier.weight(1f).clickable{}.padding(4.dp),horizontalAlignment=Alignment.CenterHorizontally){Text("♟",color=Color(0xFFD19BFF),fontSize=23.sp);Text("Games",color=Color.White,fontSize=11.sp,fontWeight=FontWeight.Bold)}
+   Box(Modifier.width(1.dp).height(32.dp).background(Color(0x668A8DAA)))
+   Column(Modifier.weight(1f).clickable{onMusic()}.padding(4.dp),horizontalAlignment=Alignment.CenterHorizontally){Text("♫",color=Color(0xFFD1C8FF),fontSize=23.sp);Text("Music",color=Color.White,fontSize=11.sp)}
+   Box(Modifier.width(1.dp).height(32.dp).background(Color(0x668A8DAA)))
+   Column(Modifier.weight(1f).clickable{onMultiplayer()}.padding(4.dp),horizontalAlignment=Alignment.CenterHorizontally){Text("♙",color=Color(0xFF78E8E0),fontSize=23.sp);Text("Multiplayer",color=Color.White,fontSize=11.sp)}
+  }
+  if(showSettings) AlertDialog(onDismissRequest={showSettings=false},containerColor=Color(0xFF111827),title={Text("ELITE ARCADE SETTINGS",color=Color.White)},text={Text("Dark glass interface • Immersive display • Local profile: ${displayName.ifBlank{"Guest"}}",color=Color(0xFFB8C3D4))},confirmButton={TextButton(onClick={showSettings=false}){Text("Done",color=Color(0xFFB78CFF))}})
+
   Spacer(Modifier.height(14.dp))
   Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(Color(0x77131A29)).border(1.dp,Color(0x337F8EFF),RoundedCornerShape(18.dp)).padding(12.dp),verticalAlignment=Alignment.CenterVertically){
    Text("PLAYER",color=Color(0xFF9C7BFF),fontSize=9.sp,fontWeight=FontWeight.Bold,letterSpacing=1.2.sp)
@@ -181,6 +201,22 @@ private fun HubHome(on2048:()->Unit,onTicTacToe:()->Unit,onConnectFour:()->Unit,
  }
 }
 private data class HubItem(val title: String, val subtitle: String, val mark: String, val color: Color, val action: () -> Unit)
+
+@Composable
+private fun LocalMultiplayerHub(onSelect:(HubPage)->Unit){
+ val games=listOf("Chess" to HubPage.CHESS,"Checkers" to HubPage.CHECKERS,"Backgammon" to HubPage.BACKGAMMON,"Connect Four" to HubPage.CONNECT_FOUR,"Tic Tac Toe" to HubPage.TIC_TAC_TOE)
+ Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(18.dp),verticalArrangement=Arrangement.spacedBy(12.dp)){
+  Text("PLAY TOGETHER",color=Color.White,fontSize=25.sp,fontWeight=FontWeight.Black)
+  Text("Choose a game, then use its Wi-Fi / Hotspot or Bluetooth connection panel. Internet is not required.",color=Color(0xFF9BAAC1),fontSize=13.sp)
+  games.forEachIndexed{index,item->
+   Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(Brush.horizontalGradient(listOf(Color(0xCC241448),Color(0xCC101827),Color(0xCC082D38)))).border(1.dp,Color(0x667D9EFF),RoundedCornerShape(20.dp)).clickable{onSelect(item.second)}.padding(18.dp),verticalAlignment=Alignment.CenterVertically){
+    Text(listOf("♚","●","⚄","●","✕")[index],color=Color(0xFFB78CFF),fontSize=32.sp)
+    Text(item.first,Modifier.weight(1f).padding(start=14.dp),color=Color.White,fontSize=17.sp,fontWeight=FontWeight.Bold)
+    Text("CONNECT  ›",color=Color(0xFF70E8DF),fontSize=10.sp,fontWeight=FontWeight.Bold)
+   }
+  }
+ }
+}
 
 @Composable
 private fun GameFrame(title:String,onBack:()->Unit,content: @Composable () -> Unit){
