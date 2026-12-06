@@ -210,6 +210,7 @@ private fun HubHome(on2048:()->Unit,onTicTacToe:()->Unit,onConnectFour:()->Unit,
    title={Text("ELITE ARCADE SETTINGS",color=Color.White)},
    text={Text("Dark glass interface • Immersive display • Local profile: ${displayName.ifBlank{"Guest"}}",color=Color(0xFFB8C3D4))},
    confirmButton={TextButton(onClick={showSettings=false}){Text("Done",color=Color(0xFFB78CFF))}})
+ }
 }
 private data class HubItem(val title: String, val subtitle: String, val mark: String, val color: Color, val action: () -> Unit)
 
