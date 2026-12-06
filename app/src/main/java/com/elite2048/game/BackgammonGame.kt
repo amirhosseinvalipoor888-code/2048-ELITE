@@ -28,13 +28,15 @@ import androidx.compose.animation.core.spring
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
+import androidx.compose.ui.graphics.nativeCanvas
 import kotlinx.coroutines.delay
 import kotlin.random.Random
 
 private data class BGState(val points:List<Int>,val barW:Int=0,val barB:Int=0,val offW:Int=0,val offB:Int=0,val turn:Int=1,val dice:List<Int> = emptyList())
 private data class BGMove(val from:Int,val to:Int,val die:Int,val hit:Boolean=false)
 private fun bgInitial()=BGState(List(24){i->when(i){0->2;11->5;16->3;18->5;23->-2;12->-5;7->-3;5->-5;else->0}})
-private fun bgIsHome(s:BGState,side:Int)=if(side==1)(18..23).all{s.points[it]>=0}&&s.barW==0 else (0..5).all{s.points[it]<=0}&&s.barB==0
+private fun bgIsHome(s:BGState,side:Int)=if(side==1)(0..17).none{s.points[it]>0}&&s.barW==0 else (6..23).none{s.points[it]<0}&&s.barB==0
 private fun bgMovesFor(s:BGState,side:Int,die:Int):List<BGMove>{
  val out=mutableListOf<BGMove>();val bar=if(side==1)s.barW else s.barB
  fun add(from:Int,to:Int){if(to !in 0..23)return;val v=s.points[to];if((side==1&&v < -1)||(side==2&&v>1))return;out.add(BGMove(from,to,die,if(side==1)v==-1 else v==1))}
@@ -105,6 +107,7 @@ internal fun BackgammonGame(){
  val diceRotation by animateFloatAsState(targetValue=diceRollId*720f,animationSpec=tween(900),label="dice-roll")
  val diceScale by animateFloatAsState(targetValue=if(diceRollId%2==1)1.08f else 1f,animationSpec=spring(dampingRatio=.38f,stiffness=650f),label="dice-bounce")
  var bluetoothRole by remember{mutableIntStateOf(0)}
+ var matchConnected by remember{mutableStateOf(BluetoothMusicSync.connected)}
  var incomingState by remember{mutableStateOf("")}
  val legal=remember(s){bgAvailable(s)}
  val targets=legal.filter{it.from==selected}
@@ -161,22 +164,35 @@ internal fun BackgammonGame(){
    else finish()
   }
  }
- Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(12.dp),horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.Top){
-  GameArtwork(3,"Backgammon")
-  Text("BACKGAMMON",color=Color.White,fontSize=22.sp,fontWeight=FontWeight.Black,letterSpacing=2.sp)
-  Text(when{s.offW>=15->"You win!";s.offB>=15->"AI wins!";thinking->"AI is thinking…";s.dice.isEmpty()->if(s.turn==1)"Your turn — roll dice" else if(ai)"AI turn" else "Player 2 — roll dice";else->if(s.turn==1)"Your move" else if(ai)"AI is playing" else "Player 2's move"},color=Color(0xFF9FB6D8),modifier=Modifier.padding(6.dp))
-  Row(horizontalArrangement=Arrangement.spacedBy(8.dp)){
-   FilterChip(selected=ai&&bluetoothRole==0,onClick={bluetoothRole=0;ai=true;s=bgInitial();selected= -9},label={Text("Vs AI")})
-   FilterChip(selected=!ai&&bluetoothRole==0,onClick={bluetoothRole=0;ai=false;s=bgInitial();selected= -9},label={Text("2 Players")})
+ val screenModifier=if(matchConnected) Modifier.fillMaxSize() else Modifier.fillMaxSize().verticalScroll(rememberScrollState())
+ Column(screenModifier.padding(horizontal=if(matchConnected)10.dp else 12.dp,vertical=if(matchConnected)8.dp else 12.dp),
+  horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=if(matchConnected)Arrangement.SpaceEvenly else Arrangement.Top){
+  if(matchConnected){
+   Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.SpaceBetween){
+    Column{
+     Text("ELITE • BACKGAMMON",color=Color.White,fontSize=16.sp,fontWeight=FontWeight.Black,letterSpacing=1.4.sp)
+     Text(if(bluetoothRole==1)"LIVE MATCH • HOST · LIGHT" else "LIVE MATCH • GUEST · DARK",color=Color(0xFF76E8D8),fontSize=9.sp,fontWeight=FontWeight.Bold)
+    }
+    AssistChip(onClick={s=bgInitial();selected= -9;publish()},label={Text("New game")})
+   }
+  }else{
+   GameArtwork(3,"Backgammon")
+   Text("BACKGAMMON",color=Color.White,fontSize=22.sp,fontWeight=FontWeight.Black,letterSpacing=2.sp)
+   Text(when{s.offW>=15->"You win!";s.offB>=15->"AI wins!";thinking->"AI is thinking…";s.dice.isEmpty()->if(s.turn==1)"Your turn — roll dice" else if(ai)"AI turn" else "Player 2 — roll dice";else->if(s.turn==1)"Your move" else if(ai)"AI is playing" else "Player 2's move"},
+    color=Color(0xFF9FB6D8),modifier=Modifier.padding(6.dp))
+   Row(horizontalArrangement=Arrangement.spacedBy(8.dp)){
+    FilterChip(selected=ai&&bluetoothRole==0,onClick={bluetoothRole=0;ai=true;s=bgInitial();selected= -9},label={Text("Vs AI")})
+    FilterChip(selected=!ai&&bluetoothRole==0,onClick={bluetoothRole=0;ai=false;s=bgInitial();selected= -9},label={Text("2 Players")})
+   }
+   BluetoothGamePanel(onConnected={matchConnected=true;publish()}){role->bluetoothRole=role;ai=false;s=bgInitial();selected= -9}
   }
-  BluetoothGamePanel(onConnected={publish()}){role->bluetoothRole=role;ai=false;s=bgInitial();selected= -9}
-  Spacer(Modifier.height(6.dp))
+  Text(when{s.offW>=15->"LIGHT WINS";s.offB>=15->"DARK WINS";thinking->"AI THINKING";s.dice.isEmpty()->if(s.turn==1)"LIGHT TO MOVE" else "DARK TO MOVE";else->if(s.turn==1)"LIGHT • SELECT A CHECKER" else "DARK • SELECT A CHECKER"},
+   color=if(s.turn==1)Color(0xFFFFE6B4)else Color(0xFFB7C9E6),fontSize=if(matchConnected)12.sp else 11.sp,fontWeight=FontWeight.Bold,letterSpacing=1.sp)
   Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceEvenly,verticalAlignment=Alignment.CenterVertically){
-   Text("YOU "+s.offW+"/15",color=Color(0xFFF3D6A0))
-   Text("BAR "+s.barW+" : "+s.barB,color=Color.White,modifier=Modifier.clickable(enabled=s.turn==1&&s.barW>0&&!thinking&&(bluetoothRole==0||bluetoothRole==1)){selected= -1}.padding(6.dp))
-   Text("OPPONENT "+s.offB+"/15",color=Color(0xFFE5A5A5))
+   Text("LIGHT  undefined/15",color=Color(0xFFF3D6A0),fontSize=12.sp,fontWeight=FontWeight.Bold)
+   Text("BAR  undefined : undefined",color=Color.White,fontSize=12.sp,modifier=Modifier.clickable(enabled=s.turn==1&&s.barW>0&&!thinking&&(bluetoothRole==0||bluetoothRole==1)){selected= -1}.padding(6.dp))
+   Text("DARK  undefined/15",color=Color(0xFFB7C9E6),fontSize=12.sp,fontWeight=FontWeight.Bold)
   }
-  Spacer(Modifier.height(8.dp))
   BGBoard(
    state=s,selected=selected,legal=legal,
    onPointTap={idx->
@@ -187,27 +203,27 @@ internal fun BackgammonGame(){
    },
    onBarTap={if((s.turn==1&&s.barW>0)||(s.turn==2&&s.barB>0))selected=-1}
   )
-  Spacer(Modifier.height(10.dp))
-  Row(Modifier.fillMaxWidth().padding(vertical=8.dp),horizontalArrangement=Arrangement.Center,verticalAlignment=Alignment.CenterVertically){
+  Row(Modifier.fillMaxWidth().padding(vertical=if(matchConnected)2.dp else 8.dp),horizontalArrangement=Arrangement.Center,verticalAlignment=Alignment.CenterVertically){
    if(s.dice.isEmpty()&&s.offW<15&&s.offB<15){
-    BGDie(0,Modifier.size(48.dp).graphicsLayer{rotationX=diceRotation;rotationY=diceRotation*.7f;rotationZ=diceRotation*.35f;cameraDistance=12f*density;scaleX=diceScale;scaleY=diceScale})
+    BGDie(0,Modifier.size(if(matchConnected)52.dp else 48.dp).graphicsLayer{rotationX=diceRotation;rotationY=diceRotation*.7f;rotationZ=diceRotation*.35f;cameraDistance=12f*density;scaleX=diceScale;scaleY=diceScale})
     Spacer(Modifier.width(13.dp))
-    BGDie(0,Modifier.size(48.dp).graphicsLayer{rotationX=-diceRotation;rotationY=diceRotation*.8f;rotationZ=-diceRotation*.3f;cameraDistance=12f*density})
+    BGDie(0,Modifier.size(if(matchConnected)52.dp else 48.dp).graphicsLayer{rotationX=-diceRotation;rotationY=diceRotation*.8f;rotationZ=-diceRotation*.3f;cameraDistance=12f*density;scaleX=diceScale;scaleY=diceScale})
     Spacer(Modifier.width(14.dp))
     Button(onClick=::roll,enabled=!thinking&&(bluetoothRole==0||s.turn==bluetoothRole)&&(!ai||s.turn==1),
      colors=ButtonDefaults.buttonColors(containerColor=Color(0xFF7044B8),contentColor=Color.White)){
-     Text("ROLL",fontWeight=FontWeight.Black,letterSpacing=1.sp)
+     Text("ROLL DICE",fontWeight=FontWeight.Black,letterSpacing=1.sp)
     }
    }else{
     s.dice.forEachIndexed{idx,value->
-     BGDie(value,Modifier.padding(horizontal=4.dp).size(48.dp).graphicsLayer{
+     BGDie(value,Modifier.padding(horizontal=4.dp).size(if(matchConnected)52.dp else 48.dp).graphicsLayer{
       rotationX=if(idx%2==0)diceRotation else -diceRotation
       rotationY=diceRotation*.7f;rotationZ=diceRotation*.3f;cameraDistance=12f*density;scaleX=diceScale;scaleY=diceScale
      })
     }
    }
   }
-  Text(if(bluetoothRole!=0)"Local multiplayer • Host = light pieces • Joined phone = dark pieces" else "Bar entry • hitting blots • doubles • bearing off • offline AI",color=Color(0xFF8293B5),fontSize=9.sp,modifier=Modifier.padding(top=10.dp))
+  if(matchConnected) Text("Tap a checker, then a glowing point. Tap BAR to enter a hit checker.",color=Color(0xFF9EABC2),fontSize=10.sp)
+  else Text("Bar entry • hits • doubles • legal bearing-off • offline AI",color=Color(0xFF8293B5),fontSize=9.sp,modifier=Modifier.padding(top=10.dp))
  }
 }
 
@@ -240,7 +256,7 @@ private fun BGBoard(
  onPointTap:(Int)->Unit,onBarTap:()->Unit
 ){
  BoxWithConstraints(Modifier.fillMaxWidth().padding(horizontal=2.dp)){
-  val boardHeight=(maxWidth*1.12f).coerceIn(330.dp,470.dp)
+  val boardHeight=(maxWidth*1.22f).coerceIn(350.dp,520.dp)
   Canvas(Modifier.fillMaxWidth().height(boardHeight).clip(RoundedCornerShape(23.dp))
    .pointerInput(state,selected,legal){detectTapGestures{tap->
     val w=size.width;val h=size.height;val x=tap.x/w;val y=tap.y/h
@@ -292,6 +308,14 @@ private fun BGBoard(
     val topIdx=if(col<6)12+col else 18+(col-6)
     val bottomIdx=if(col<6)11-col else 5-(col-6)
     drawPoint(topIdx,col,true);drawPoint(bottomIdx,col,false)
+    val paint=android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply{
+     color=android.graphics.Color.argb(190,205,214,228)
+     textSize=(w*.022f).coerceIn(9f,13f)
+     textAlign=android.graphics.Paint.Align.CENTER
+     typeface=android.graphics.Typeface.create("sans-serif-medium",android.graphics.Typeface.BOLD)
+    }
+    drawContext.canvas.nativeCanvas.drawText((24-topIdx).toString(),centerX(col),h*.465f,paint)
+    drawContext.canvas.nativeCanvas.drawText((24-bottomIdx).toString(),centerX(col),h*.535f,paint)
    }
    if(state.barW+state.barB>0){
     val white=state.barW.coerceAtMost(5);val black=state.barB.coerceAtMost(5)
