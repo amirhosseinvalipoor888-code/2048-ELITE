@@ -358,11 +358,14 @@ private fun LocalMultiplayerHub(onSelect:(HubPage)->Unit){
 }
 
 @Composable
-private fun GameFrame(title:String,onBack:()->Unit,content: @Composable () -> Unit){
+private fun GameFrame(title:String,onBack:()->Unit,immersive:Boolean=false,content: @Composable () -> Unit){
  val context = LocalContext.current
- DisposableEffect(Unit) { onDispose { setMultiplayerImmersive(context, false) } }
+ DisposableEffect(immersive) {
+  if(immersive) setMultiplayerImmersive(context, true)
+  onDispose { if(immersive) setMultiplayerImmersive(context, false) }
+ }
  Column(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFF101827),Night,Color(0xFF020306))))){
-  Row(Modifier.fillMaxWidth().padding(horizontal=13.dp,vertical=10.dp).clip(RoundedCornerShape(18.dp)).background(Color(0xAA141C29)).border(1.dp,Color(0x337DE8E0),RoundedCornerShape(18.dp)).padding(horizontal=14.dp,vertical=9.dp),verticalAlignment=Alignment.CenterVertically){
+  if(!immersive) Row(Modifier.fillMaxWidth().padding(horizontal=13.dp,vertical=10.dp).clip(RoundedCornerShape(18.dp)).background(Color(0xAA141C29)).border(1.dp,Color(0x337DE8E0),RoundedCornerShape(18.dp)).padding(horizontal=14.dp,vertical=9.dp),verticalAlignment=Alignment.CenterVertically){
    Text("‹",color=Accent,fontSize=30.sp,modifier=Modifier.clickable{onBack()}.padding(end=14.dp));Text(title,color=Color.White,fontSize=15.sp,fontWeight=FontWeight.Bold,letterSpacing=1.2.sp)
   }
   Box(Modifier.fillMaxSize()){content()}
