@@ -137,6 +137,7 @@ internal fun ChessGame(){
  fun play(m:CM){state=chessApply(state,m);selected=-1;if(bluetoothRole!=0) BluetoothMusicSync.sendGame(chessToJson(state))}
  LaunchedEffect(state,vsAi,bluetoothRole){if(bluetoothRole==0&&vsAi&&state.turn==2&&chessLegal(state).isNotEmpty()){busy=true;delay(220);chessBot(state)?.let{play(it)};busy=false}}
  Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(12.dp),horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.Top){
+  GameArtwork(1,"Chess")
   Text("CHESS",color=Color.White,fontSize=24.sp,fontWeight=FontWeight.Black,letterSpacing=3.sp)
   Text(if(busy)"AI is thinking…" else status,color=Color(0xFF9FB6D8),modifier=Modifier.padding(7.dp))
   Row(horizontalArrangement=Arrangement.spacedBy(8.dp)){FilterChip(selected=vsAi&&bluetoothRole==0,onClick={bluetoothRole=0;vsAi=true;reset()},label={Text("Vs AI")});FilterChip(selected=!vsAi&&bluetoothRole==0,onClick={bluetoothRole=0;vsAi=false;reset()},label={Text("2 Players")});AssistChip(onClick={::reset},label={Text("New game")})}
