@@ -308,18 +308,34 @@ private fun ArcadeArtwork(title:String,accent:Color){
 @Composable
 private fun ArcadeSprite(index:Int,modifier:Modifier=Modifier){
  val context=LocalContext.current
- val bitmap=remember {
-  BitmapFactory.decodeResource(context.resources,R.drawable.arcade_art_sheet).asImageBitmap()
+ // A missing/corrupt artwork resource must never crash the entire arcade.
+ val bitmap=remember(context){
+  runCatching {
+   BitmapFactory.decodeResource(context.resources,R.drawable.arcade_art_sheet)
+    ?.takeIf{it.width>=3&&it.height>=2}
+    ?.asImageBitmap()
+  }.getOrNull()
  }
  Canvas(modifier){
+  val image=bitmap ?: return@Canvas
   val safeIndex=index.coerceIn(0,5)
-  drawImage(
-   image=bitmap,
-   srcOffset=IntOffset((safeIndex%3)*128,(safeIndex/3)*128),
-   srcSize=IntSize(128,128),
-   dstSize=IntSize(size.width.toInt(),size.height.toInt()),
-   filterQuality=FilterQuality.High
-  )
+  val cellW=image.width/3
+  val cellH=image.height/2
+  val col=safeIndex%3
+  val row=safeIndex/3
+  val srcLeft=col*cellW
+  val srcTop=row*cellH
+  val srcW=if(col==2)image.width-srcLeft else cellW
+  val srcH=if(row==1)image.height-srcTop else cellH
+  if(srcW>0&&srcH>0&&size.width>0f&&size.height>0f){
+   drawImage(
+    image=image,
+    srcOffset=IntOffset(srcLeft,srcTop),
+    srcSize=IntSize(srcW,srcH),
+    dstSize=IntSize(size.width.toInt().coerceAtLeast(1),size.height.toInt().coerceAtLeast(1)),
+    filterQuality=FilterQuality.High
+   )
+  }
  }
 }
 
