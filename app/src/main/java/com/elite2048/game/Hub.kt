@@ -12,6 +12,7 @@ import android.os.Looper
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.border
@@ -36,6 +37,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
@@ -47,6 +49,28 @@ import androidx.compose.ui.unit.sp
 private val Night = Color(0xFF050609)
 private val Panel = Color(0xCC111722)
 private val Accent = Color(0xFF65E8E0)
+
+@Composable
+internal fun GameArtwork(index:Int,title:String){
+ val context=LocalContext.current
+ val art=remember(index){
+  runCatching{
+   val sheet=BitmapFactory.decodeResource(context.resources,R.drawable.arcade_art_sheet)
+   val col=index%3;val row=index/3
+   val left=col*sheet.width/3+2;val top=row*sheet.height/2+2
+   val right=(col+1)*sheet.width/3-2;val bottom=(row+1)*sheet.height/2-2
+   Bitmap.createBitmap(sheet,left,top,right-left,bottom-top).asImageBitmap()
+  }.getOrNull()
+ }
+ Box(Modifier.fillMaxWidth().height(116.dp).clip(RoundedCornerShape(22.dp))
+  .border(1.dp,Brush.linearGradient(listOf(Color(0xFFB36CFF),Color(0xFF47DFFF),Color(0xFF9B64FF))),RoundedCornerShape(22.dp))){
+  if(art!=null) Image(art,contentDescription="$title artwork",modifier=Modifier.fillMaxSize(),contentScale=ContentScale.Crop)
+  Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color.Transparent,Color(0xDD050610)))))
+  Text(title.uppercase(),Modifier.align(Alignment.BottomStart).padding(start=15.dp,bottom=11.dp),
+   color=Color.White,fontSize=18.sp,fontWeight=FontWeight.Black,letterSpacing=2.sp)
+ }
+ Spacer(Modifier.height(10.dp))
+}
 
 private enum class HubPage { HOME, GAME_2048, TIC_TAC_TOE, CONNECT_FOUR, CHECKERS, CHESS, BACKGAMMON, MUSIC, MULTIPLAYER }
 
@@ -393,6 +417,7 @@ private fun TicTacToeGame() {
         publish()
     }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp),horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.Top) {
+        GameArtwork(5,"Tic Tac Toe")
         Text(winner?.let { if(it=="O" && vsBot) "AI wins this round" else "Player $it wins!" } ?: if(cells.all { it.isNotEmpty() }) "Draw game" else if(vsBot) "Your turn" else "Player $turn's turn",
             color=Color.White,fontSize=22.sp,fontWeight=FontWeight.Bold)
         Spacer(Modifier.height(10.dp))
@@ -511,6 +536,7 @@ private fun ConnectFourGame() {
     }
     val winner=when { won(cells,1)->1;won(cells,2)->2;else->0 }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(12.dp),horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.Top) {
+        GameArtwork(4,"Connect Four")
         Text(when {winner!=0->if(winner==2&&vsBot) "AI wins this round" else "Player $winner wins!";cells.none{it==0}->"Draw game";else->if(vsBot)"Your turn" else "Player $turn's turn"},
             color=Color.White,fontSize=21.sp,fontWeight=FontWeight.Bold)
         Spacer(Modifier.height(8.dp))
