@@ -38,6 +38,8 @@ import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
@@ -117,125 +119,51 @@ private fun ArcadeSignupScreen(onCreate:(String,String)->Unit){
 }
 
 @Composable
-private fun HubHome(on2048:()->Unit,onTicTacToe:()->Unit,onConnectFour:()->Unit,onCheckers:()->Unit,onChess:()->Unit,onBackgammon:()->Unit,onMusic:()->Unit,onMultiplayer:()->Unit,displayName:String){
+private fun HubHome(
+ on2048:()->Unit,onTicTacToe:()->Unit,onConnectFour:()->Unit,
+ onCheckers:()->Unit,onChess:()->Unit,onBackgammon:()->Unit,
+ onMusic:()->Unit,onMultiplayer:()->Unit,displayName:String
+){
  var showSettings by remember { mutableStateOf(false) }
  var showStats by remember { mutableStateOf(false) }
- val games=listOf(
-  HubItem("2048","Merge & Grow","2048",Color(0xFFFFB34F),on2048),
-  HubItem("Chess","Think & Win","♚",Color(0xFFB99BFF),onChess),
-  HubItem("Checkers","Strategize & Win","●",Color(0xFFE78BC7),onCheckers),
-  HubItem("Backgammon","Roll & Play","⚄",Color(0xFFFFC56D),onBackgammon),
-  HubItem("Connect Four","Connect & Win","●",Color(0xFF48BFFF),onConnectFour),
-  HubItem("Tic Tac Toe","Play & Win","✕",Color(0xFF45E6E0),onTicTacToe)
- )
- Box(Modifier.fillMaxSize().background(Color(0xFF02030A))){
-  Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(start=12.dp,end=12.dp,top=12.dp,bottom=112.dp)){
-   Row(Modifier.fillMaxWidth().padding(horizontal=5.dp),verticalAlignment=Alignment.CenterVertically){
-    Column(Modifier.weight(1f)){
-     Text("ELITE",color=Color.White,fontSize=11.sp,fontWeight=FontWeight.Bold,letterSpacing=5.sp)
-     Text("ARCADE",color=Color(0xFFC28BFF),fontSize=30.sp,fontWeight=FontWeight.Black,letterSpacing=1.sp,lineHeight=32.sp)
-     Text("—  Play  •  Connect  •  Enjoy  —",color=Color(0xFFA9A7C0),fontSize=9.sp,letterSpacing=.3.sp)
-    }
-    Row(horizontalArrangement=Arrangement.spacedBy(9.dp)){
-     GlassRoundButton("♫",Color(0xFFB879FF),onMusic)
-     GlassRoundButton("▥",Color(0xFF7CCBFF)){showStats=true}
-     GlassRoundButton("⚙",Color(0xFFB6D7FF)){showSettings=true}
-    }
-   }
-   Spacer(Modifier.height(13.dp))
-   // Cinematic hero panel: layered planet glow, chess king and knight silhouettes.
-   Box(Modifier.fillMaxWidth().height(222.dp).clip(RoundedCornerShape(24.dp))
-    .background(Brush.linearGradient(listOf(Color(0xFF08091B),Color(0xFF10102B),Color(0xFF020711))))
-    .border(1.dp,Brush.linearGradient(listOf(Color(0xFFB67AFF),Color(0xFF4D8BFF),Color(0xFF37D9E7))),RoundedCornerShape(24.dp))){
-    Box(Modifier.align(Alignment.CenterEnd).padding(end=18.dp).size(190.dp).clip(RoundedCornerShape(100.dp))
-     .background(Brush.radialGradient(listOf(Color(0x995B4BBD),Color(0x55313C83),Color(0x00101630)))))
-    Box(Modifier.align(Alignment.CenterEnd).padding(end=35.dp).size(150.dp).clip(RoundedCornerShape(100.dp))
-     .background(Brush.radialGradient(listOf(Color(0x553E8DFF),Color(0x223E4C91),Color.Transparent))))
-    ArcadeSprite(1,Modifier.align(Alignment.CenterEnd).padding(end=13.dp).size(190.dp))
-    Column(Modifier.align(Alignment.CenterStart).padding(start=18.dp).width(175.dp)){
-     Text("THE",color=Color.White,fontSize=10.sp,fontWeight=FontWeight.Bold,letterSpacing=3.sp)
-     Text("ELITE",color=Color(0xFFEDE5FF),fontSize=30.sp,fontWeight=FontWeight.Black,letterSpacing=1.sp)
-     Text("PLAYGROUND",color=Color(0xFFC18AFF),fontSize=18.sp,fontWeight=FontWeight.Bold,letterSpacing=1.sp)
-     Text("Your next move starts here.",color=Color(0xFFA9B1C9),fontSize=9.sp,modifier=Modifier.padding(top=7.dp))
-     Spacer(Modifier.height(13.dp))
-     Row(horizontalArrangement=Arrangement.spacedBy(5.dp)){repeat(3){Box(Modifier.size(if(it==0)7.dp else 5.dp).clip(RoundedCornerShape(50)).background(if(it==0)Color(0xFFC27BFF)else Color(0xFF626A94)))}}
-    }
-   }
-   Spacer(Modifier.height(17.dp))
-   Row(verticalAlignment=Alignment.CenterVertically){
-    Column(Modifier.weight(1f)){
-     Text("CHOOSE YOUR ARENA",color=Color.White,fontSize=13.sp,fontWeight=FontWeight.Bold,letterSpacing=1.5.sp)
-     Text("Six ways to challenge yourself",color=Color(0xFF9A9BB2),fontSize=9.sp,modifier=Modifier.padding(top=3.dp))
-    }
-    Text("● OFFLINE READY",color=Color(0xFF73E6D9),fontSize=8.sp,fontWeight=FontWeight.Bold)
-   }
-   Spacer(Modifier.height(11.dp))
-   games.chunked(2).forEach { rowItems ->
-    Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(9.dp)){
-     rowItems.forEach { item ->
-      Column(Modifier.weight(1f).height(136.dp).clip(RoundedCornerShape(23.dp))
-       .background(Brush.verticalGradient(listOf(item.color.copy(alpha=.20f),Color(0xFF101222),Color(0xFF03050D))))
-       .border(1.dp,Brush.linearGradient(listOf(item.color.copy(alpha=.95f),Color(0xFF222A54),Color(0xFF36CFEA))),RoundedCornerShape(23.dp))
-       .clickable{item.action()}.padding(9.dp)){
-       Box(Modifier.fillMaxWidth().weight(1f).clip(RoundedCornerShape(17.dp))
-        .background(Brush.radialGradient(listOf(item.color.copy(alpha=.27f),Color(0xFF090B1A),Color(0xFF02040B)))),
-        contentAlignment=Alignment.Center){
-        ArcadeArtwork(item.title,item.color)
-       }
-       Row(Modifier.fillMaxWidth().padding(start=2.dp,top=5.dp),verticalAlignment=Alignment.CenterVertically){
-        Column(Modifier.weight(1f)){
-         Text(item.title,color=Color.White,fontSize=13.sp,fontWeight=FontWeight.SemiBold)
-         Text(item.subtitle,color=Color(0xFFB2B0C7),fontSize=9.sp,modifier=Modifier.padding(top=3.dp))
-        }
-        Box(Modifier.size(29.dp).clip(RoundedCornerShape(50)).background(Color(0x4410182B))
-         .border(1.dp,Brush.linearGradient(listOf(item.color,Color(0xFF7ADFFF))),RoundedCornerShape(50)),contentAlignment=Alignment.Center){
-         Text("›",color=Color.White,fontSize=23.sp,lineHeight=23.sp)
-        }
-       }
-      }
-     }
-    }
-    Spacer(Modifier.height(9.dp))
-   }
-   // Wide neon music deck with genuine entry into the full music player.
-   Row(Modifier.fillMaxWidth().height(70.dp).clip(RoundedCornerShape(22.dp))
-    .background(Brush.horizontalGradient(listOf(Color(0xFF160B2D),Color(0xFF080D1C),Color(0xFF061C2B))))
-    .border(1.dp,Brush.linearGradient(listOf(Color(0xFFB65BFF),Color(0xFF4259C8),Color(0xFF32D6E8))),RoundedCornerShape(22.dp))
-    .clickable{onMusic()}.padding(horizontal=12.dp),verticalAlignment=Alignment.CenterVertically){
-    Text("♫",color=Color(0xFFD58AFF),fontSize=48.sp)
-    Column(Modifier.weight(1f).padding(start=9.dp)){
-     Text("Music Player",color=Color.White,fontSize=14.sp,fontWeight=FontWeight.SemiBold)
-     Text("Listen to Your Music",color=Color(0xFFA7A8C1),fontSize=9.sp,modifier=Modifier.padding(top=3.dp))
-    }
-    Row(Modifier.clip(RoundedCornerShape(30.dp)).background(Color(0x66050715))
-     .border(1.dp,Color(0x557A78C8),RoundedCornerShape(30.dp)).padding(horizontal=7.dp,vertical=7.dp),
-     verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(6.dp)){
-     MiniMusicControl("|◀"){onMusic()}
-     MiniMusicControl("▶",true){onMusic()}
-     MiniMusicControl("▶|"){onMusic()}
-    }
-   }
+ BoxWithConstraints(Modifier.fillMaxSize().background(Color.Black)){
+  val w=maxWidth
+  val h=maxHeight
+  Image(
+   painter=painterResource(R.drawable.elite_home_reference),
+   contentDescription="ELITE ARCADE home screen",
+   modifier=Modifier.fillMaxSize(),
+   contentScale=ContentScale.FillBounds
+  )
+  // Invisible hit targets are positioned over the exact artwork coordinates.
+  @Composable fun Hit(x:Float,y:Float,width:Float,height:Float,onClick:()->Unit){
+   Box(Modifier.offset(x=w*x,y=h*y).size(width=w*width,height=h*height).clickable(onClick=onClick))
   }
-  // Persistent three-section glass dock, just like the reference.
-  Row(Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(start=12.dp,end=12.dp,bottom=10.dp)
-   .height(58.dp).clip(RoundedCornerShape(38.dp))
-   .background(Brush.horizontalGradient(listOf(Color(0xF5100924),Color(0xF50A1022),Color(0xF5061B29))))
-   .border(1.dp,Brush.linearGradient(listOf(Color(0xFFB45DFF),Color(0xFF4D6FD8),Color(0xFF39D9EA))),RoundedCornerShape(38.dp))
-   .padding(horizontal=8.dp),verticalAlignment=Alignment.CenterVertically){
-   DockItem("⌘","Games",true,Modifier.weight(1f)){}
-   Box(Modifier.width(1.dp).height(37.dp).background(Color(0x665D6A9C)))
-   DockItem("♫","Music",false,Modifier.weight(1f)){onMusic()}
-   Box(Modifier.width(1.dp).height(37.dp).background(Color(0x665D6A9C)))
-   DockItem("♙","Multiplayer",false,Modifier.weight(1f)){onMultiplayer()}
-  }
-  if(showSettings) AlertDialog(onDismissRequest={showSettings=false},containerColor=Color(0xFF101222),
+  Hit(.645f,.004f,.12f,.075f,onMusic)
+  Hit(.765f,.004f,.12f,.075f){showStats=true}
+  Hit(.875f,.004f,.12f,.075f){showSettings=true}
+  Hit(.018f,.312f,.47f,.164f,on2048)
+  Hit(.512f,.312f,.47f,.164f,onChess)
+  Hit(.018f,.484f,.47f,.151f,onCheckers)
+  Hit(.512f,.484f,.47f,.151f,onBackgammon)
+  Hit(.018f,.645f,.47f,.148f,onConnectFour)
+  Hit(.512f,.645f,.47f,.148f,onTicTacToe)
+  Hit(.018f,.806f,.964f,.084f,onMusic)
+  Hit(.025f,.902f,.30f,.075f){}
+  Hit(.345f,.902f,.30f,.075f,onMusic)
+  Hit(.675f,.902f,.30f,.075f,onMultiplayer)
+  if(showSettings) AlertDialog(
+   onDismissRequest={showSettings=false},containerColor=Color(0xFF101222),
    title={Text("ELITE ARCADE SETTINGS",color=Color.White)},
-   text={Text("Neon glass theme • Local profile: ${displayName.ifBlank{"Guest"}}",color=Color(0xFFB8C3D4))},
-   confirmButton={TextButton(onClick={showSettings=false}){Text("Done",color=Color(0xFFC28BFF))}})
-  if(showStats) AlertDialog(onDismissRequest={showStats=false},containerColor=Color(0xFF101222),
+   text={Text("Neon arcade • Local profile: ${displayName.ifBlank{"Guest"}}",color=Color(0xFFB8C3D4))},
+   confirmButton={TextButton(onClick={showSettings=false}){Text("Done",color=Color(0xFFC28BFF))}}
+  )
+  if(showStats) AlertDialog(
+   onDismissRequest={showStats=false},containerColor=Color(0xFF101222),
    title={Text("YOUR ARCADE",color=Color.White)},
    text={Text("Six games • Offline play available • Music library stored on this device",color=Color(0xFFB8C3D4))},
-   confirmButton={TextButton(onClick={showStats=false}){Text("Close",color=Color(0xFF70DDE8))}})
+   confirmButton={TextButton(onClick={showStats=false}){Text("Close",color=Color(0xFF70DDE8))}}
+  )
  }
 }
 
