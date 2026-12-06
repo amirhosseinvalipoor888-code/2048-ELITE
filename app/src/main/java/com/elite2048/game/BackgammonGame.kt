@@ -1,5 +1,6 @@
 package com.elite2048.game
 
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -12,6 +13,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.foundation.border
 import androidx.compose.ui.graphics.graphicsLayer
@@ -82,7 +89,7 @@ internal fun BackgammonGame(){
  var ai by remember{mutableStateOf(true)}
  var thinking by remember{mutableStateOf(false)}
  var diceRollId by remember{mutableIntStateOf(0)}
- val diceRotation by animateFloatAsState(targetValue=diceRollId*360f,animationSpec=tween(560),label="dice-roll")
+ val diceRotation by animateFloatAsState(targetValue=diceRollId*720f,animationSpec=tween(900),label="dice-roll")
  var bluetoothRole by remember{mutableIntStateOf(0)}
  var incomingState by remember{mutableStateOf("")}
  val legal=remember(s){bgAvailable(s)}
@@ -156,42 +163,138 @@ internal fun BackgammonGame(){
    Text("OPPONENT "+s.offB+"/15",color=Color(0xFFE5A5A5))
   }
   Spacer(Modifier.height(8.dp))
-  Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(Brush.verticalGradient(listOf(Color(0xFF263B49),Color(0xFF101722),Color(0xFF080D15)))).border(1.dp,Color(0x557CE8E0),RoundedCornerShape(18.dp)).padding(8.dp)){
-   Row(horizontalArrangement=Arrangement.spacedBy(3.dp)){for(i in 12..17)BgPoint(i,s.points[i],selected,legal,targets){idx->val move=targets.firstOrNull{it.to==idx};if(move!=null)play(move)else selected=idx}}
-   Spacer(Modifier.height(5.dp))
-   Row(horizontalArrangement=Arrangement.spacedBy(3.dp)){for(i in 11 downTo 6)BgPoint(i,s.points[i],selected,legal,targets){idx->val move=targets.firstOrNull{it.to==idx};if(move!=null)play(move)else selected=idx}}
-   Divider(color=Color(0xFFB88A5D),thickness=2.dp)
-   Row(horizontalArrangement=Arrangement.spacedBy(3.dp)){for(i in 0..5)BgPoint(i,s.points[i],selected,legal,targets){idx->val move=targets.firstOrNull{it.to==idx};if(move!=null)play(move)else selected=idx}}
-   Spacer(Modifier.height(5.dp))
-   Row(horizontalArrangement=Arrangement.spacedBy(3.dp)){for(i in 23 downTo 18)BgPoint(i,s.points[i],selected,legal,targets){idx->val move=targets.firstOrNull{it.to==idx};if(move!=null)play(move)else selected=idx}}
-  }
+  BGBoard(
+   state=s,selected=selected,legal=legal,
+   onPointTap={idx->
+    val move=targets.firstOrNull{it.to==idx}
+    if(move!=null)play(move)
+    else if((s.turn==1&&s.points[idx]>0)||(s.turn==2&&s.points[idx]<0))selected=idx
+    else selected=-9
+   },
+   onBarTap={if((s.turn==1&&s.barW>0)||(s.turn==2&&s.barB>0))selected=-1}
+  )
   Spacer(Modifier.height(10.dp))
-  Row(horizontalArrangement=Arrangement.spacedBy(8.dp),verticalAlignment=Alignment.CenterVertically){
-   s.dice.forEach{value->
-    Box(Modifier.size(44.dp).graphicsLayer { rotationZ=diceRotation }.clip(RoundedCornerShape(12.dp))
-     .background(Brush.verticalGradient(listOf(Color.White,Color(0xFFE8E1D2),Color(0xFF9C927F))))
-     .border(1.dp,Color(0xFFFFF5DD),RoundedCornerShape(12.dp)),contentAlignment=Alignment.Center){
-      Text(value.toString(),color=Color(0xFF101722),fontSize=23.sp,fontWeight=FontWeight.Black)
+  Row(Modifier.fillMaxWidth().padding(vertical=8.dp),horizontalArrangement=Arrangement.Center,verticalAlignment=Alignment.CenterVertically){
+   if(s.dice.isEmpty()&&s.offW<15&&s.offB<15){
+    BGDie(0,Modifier.size(48.dp).graphicsLayer{rotationX=diceRotation;rotationY=diceRotation*.7f;rotationZ=diceRotation*.35f;cameraDistance=12f*density})
+    Spacer(Modifier.width(13.dp))
+    BGDie(0,Modifier.size(48.dp).graphicsLayer{rotationX=-diceRotation;rotationY=diceRotation*.8f;rotationZ=-diceRotation*.3f;cameraDistance=12f*density})
+    Spacer(Modifier.width(14.dp))
+    Button(onClick=::roll,enabled=!thinking&&(bluetoothRole==0||s.turn==bluetoothRole)&&(!ai||s.turn==1),
+     colors=ButtonDefaults.buttonColors(containerColor=Color(0xFF7044B8),contentColor=Color.White)){
+     Text("ROLL",fontWeight=FontWeight.Black,letterSpacing=1.sp)
+    }
+   }else{
+    s.dice.forEachIndexed{idx,value->
+     BGDie(value,Modifier.padding(horizontal=4.dp).size(48.dp).graphicsLayer{
+      rotationX=if(idx%2==0)diceRotation else -diceRotation
+      rotationY=diceRotation*.7f;rotationZ=diceRotation*.3f;cameraDistance=12f*density
+     })
     }
    }
-   if(s.dice.isEmpty()&&s.offW<15&&s.offB<15)Button(onClick=::roll,enabled=!thinking&&(bluetoothRole==0||s.turn==bluetoothRole)&&(!ai||s.turn==1)){Text("ROLL DICE")}
   }
   Text(if(bluetoothRole!=0)"Local multiplayer • Host = light pieces • Joined phone = dark pieces" else "Bar entry • hitting blots • doubles • bearing off • offline AI",color=Color(0xFF8293B5),fontSize=9.sp,modifier=Modifier.padding(top=10.dp))
  }
 }
 
 @Composable
-private fun BgPoint(index:Int,count:Int,selected:Int,legal:List<BGMove>,targets:List<BGMove>,onSelect:(Int)->Unit){
- val isSelected=selected==index;val target=if(selected== -1)legal.any{it.from== -1&&it.to==index}else targets.any{it.to==index}
- Column(Modifier.fillMaxWidth(0.16f).height(104.dp).clip(RoundedCornerShape(7.dp)).background(if(isSelected)Color(0xFF287C83)else Color(0xFF273441)).clickable{if(target)onSelect(index)else if(count!=0)onSelect(index)},horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.Center){
-  Text(index.toString(),color=Color(0xFFD8C09A),fontSize=8.sp)
-  if(count!=0){val light=count>0
-   repeat(kotlin.math.abs(count).coerceAtMost(5)){
-    Box(Modifier.fillMaxWidth(.72f).weight(1f).padding(vertical=1.dp).clip(RoundedCornerShape(50))
-     .background(Brush.verticalGradient(if(light)listOf(Color.White,Color(0xFFEBDDBF),Color(0xFF9B835E))else listOf(Color(0xFF74869B),Color(0xFF263244),Color(0xFF080D15))))
-     .border(1.dp,if(light)Color(0xFFFFF1D2)else Color(0xFF90A5B8),RoundedCornerShape(50)))
+private fun BGDie(value:Int,modifier:Modifier=Modifier){
+ Box(modifier.clip(RoundedCornerShape(13.dp))
+  .background(Brush.linearGradient(listOf(Color(0xFFFFF8E8),Color(0xFFE6D7BC),Color(0xFF9C896B))))
+  .border(1.dp,Color(0xFFFFEBCB),RoundedCornerShape(13.dp))){
+  Canvas(Modifier.fillMaxSize().padding(7.dp)){
+   val r=size.minDimension*.075f
+   val left=size.width*.25f;val centerX=size.width*.5f;val right=size.width*.75f
+   val top=size.height*.25f;val centerY=size.height*.5f;val bottom=size.height*.75f
+   val dots=when(value){
+    1->listOf(Offset(centerX,centerY))
+    2->listOf(Offset(left,top),Offset(right,bottom))
+    3->listOf(Offset(left,top),Offset(centerX,centerY),Offset(right,bottom))
+    4->listOf(Offset(left,top),Offset(right,top),Offset(left,bottom),Offset(right,bottom))
+    5->listOf(Offset(left,top),Offset(right,top),Offset(centerX,centerY),Offset(left,bottom),Offset(right,bottom))
+    6->listOf(Offset(left,top),Offset(right,top),Offset(left,centerY),Offset(right,centerY),Offset(left,bottom),Offset(right,bottom))
+    else->emptyList()
    }
-   Text(kotlin.math.abs(count).toString(),color=Color.White,fontSize=9.sp)}
-  else if(target)Box(Modifier.size(12.dp).clip(RoundedCornerShape(50)).background(Color(0xFF8EEAD3)))
+   dots.forEach{drawCircle(Color(0xFF161827),r,it)}
+  }
+ }
+}
+
+@Composable
+private fun BGBoard(
+ state:BGState,selected:Int,legal:List<BGMove>,
+ onPointTap:(Int)->Unit,onBarTap:()->Unit
+){
+ BoxWithConstraints(Modifier.fillMaxWidth().padding(horizontal=2.dp)){
+  val boardHeight=(maxWidth*1.12f).coerceIn(330.dp,470.dp)
+  Canvas(Modifier.fillMaxWidth().height(boardHeight).clip(RoundedCornerShape(23.dp))
+   .pointerInput(state,selected,legal){detectTapGestures{tap->
+    val w=size.width;val h=size.height;val x=tap.x/w;val y=tap.y/h
+    if(x in .455f.. .545f){onBarTap()}
+    else{
+     val left=x<.455f
+     val usableX=if(left)x/.455f else (x-.545f)/.455f
+     val col=(usableX*6f).toInt().coerceIn(0,5)
+     val idx=if(y<.5f){if(left)12+col else 18+col}else{if(left)11-col else 5-col}
+     onPointTap(idx)
+    }
+   }}){
+   val w=size.width;val h=size.height;val barL=w*.455f;val barR=w*.545f
+   drawRoundRect(brush=Brush.linearGradient(listOf(Color(0xFF17263B),Color(0xFF080D19),Color(0xFF241A37))),cornerRadius=androidx.compose.ui.geometry.CornerRadius(28f))
+   drawRoundRect(color=Color(0xFFB88A5D),topLeft=Offset(5f,5f),size=Size(w-10f,h-10f),cornerRadius=androidx.compose.ui.geometry.CornerRadius(25f),style=Stroke(3f))
+   drawRoundRect(brush=Brush.verticalGradient(listOf(Color(0xFF60452F),Color(0xFF241C22),Color(0xFF60452F))),topLeft=Offset(barL,7f),size=Size(barR-barL,h-14f),cornerRadius=androidx.compose.ui.geometry.CornerRadius(9f))
+   drawLine(Color(0xFFB88A5D),Offset(barL+5,h*.5f),Offset(barR-5,h*.5f),strokeWidth=2f)
+   val leftW=barL-9f;val rightW=w-barR-9f
+   fun centerX(col:Int):Float=if(col<6)5f+leftW/6f*(col+.5f) else barR+4f+rightW/6f*(col-6+.5f)
+   fun drawPoint(idx:Int,col:Int,top:Boolean){
+    val cx=centerX(col);val cw=if(col<6)leftW/6f else rightW/6f
+    val isSelected=selected==idx
+    val isTarget=legal.any{it.to==idx}
+    if(isSelected||isTarget){
+     drawRoundRect(color=if(isSelected)Color(0x557A4DFF)else Color(0x335CEBD8),
+      topLeft=Offset(cx-cw*.48f,if(top)7f else h*.5f+2f),size=Size(cw*.96f,h*.49f),cornerRadius=androidx.compose.ui.geometry.CornerRadius(8f))
+    }
+    val path=Path()
+    if(top){path.moveTo(cx-cw*.43f,9f);path.lineTo(cx+cw*.43f,9f);path.lineTo(cx,h*.425f);path.close()}
+    else{path.moveTo(cx-cw*.43f,h-9f);path.lineTo(cx+cw*.43f,h-9f);path.lineTo(cx,h*.575f);path.close()}
+    val warm=idx%2==0
+    drawPath(path,if(warm)Brush.verticalGradient(listOf(Color(0xFFB86C55),Color(0xFF63394D)))else Brush.verticalGradient(listOf(Color(0xFF70BFC1),Color(0xFF244B68))))
+    val count=state.points[idx]
+    if(count!=0){
+     val light=count>0;val pieces=kotlin.math.abs(count).coerceAtMost(5)
+     val r=(cw*.31f).coerceAtMost(h*.034f)
+     repeat(pieces){n->
+      val cy=if(top)15f+r+n*(r*2f+3f) else h-15f-r-n*(r*2f+3f)
+      val fill=if(light)Brush.radialGradient(listOf(Color(0xFFFFF9E8),Color(0xFFE6D4B0),Color(0xFF90734D)),center=Offset(cx-r*.25f,cy-r*.3f),radius=r*1.8f)
+       else Brush.radialGradient(listOf(Color(0xFF73849D),Color(0xFF202C43),Color(0xFF050812)),center=Offset(cx-r*.2f,cy-r*.3f),radius=r*1.8f)
+      drawCircle(brush=fill,radius=r,center=Offset(cx,cy))
+      drawCircle(color=if(light)Color(0xFFFFE9C0)else Color(0xFF8DA4C4),radius=r,center=Offset(cx,cy),style=Stroke(1.7f))
+      drawCircle(color=if(light)Color(0x66FFFFFF)else Color(0x557B9DC8),radius=r*.68f,center=Offset(cx,cy),style=Stroke(1f))
+     }
+     if(kotlin.math.abs(count)>5)drawCircle(Color(0xFFE7D8BC),r*.48f,Offset(cx,if(top)h*.40f else h*.60f))
+    }
+   }
+   for(col in 0..11){
+    val topIdx=if(col<6)12+col else 18+(col-6)
+    val bottomIdx=if(col<6)11-col else 5-(col-6)
+    drawPoint(topIdx,col,true);drawPoint(bottomIdx,col,false)
+   }
+   if(state.barW+state.barB>0){
+    val white=state.barW.coerceAtMost(5);val black=state.barB.coerceAtMost(5)
+    val total=(white+black).coerceAtMost(10)
+    repeat(total){n->
+     val sideW=n<white
+     val localIndex=if(sideW)n else n-white
+     val cy=if(sideW)h*.5f-8f-localIndex*minOf(w*.055f,18f) else h*.5f+8f+localIndex*minOf(w*.055f,18f)
+     val cx=(barL+barR)*.5f;val radius=minOf(w*.035f,12f)
+     drawCircle(if(sideW)Color(0xFFE9D9B9)else Color(0xFF172238),radius=radius,center=Offset(cx,cy))
+     drawCircle(if(sideW)Color(0xFFFFF0D0)else Color(0xFF91A9C9),radius=radius,center=Offset(cx,cy),style=Stroke(1.5f))
+    }
+   }
+  }
+ }
+ Row(Modifier.fillMaxWidth().padding(top=7.dp),horizontalArrangement=Arrangement.SpaceBetween){
+  Text("LIGHT • BAR ${state.barW}",color=Color(0xFFE9D9B9),fontSize=9.sp,fontWeight=FontWeight.Bold)
+  Text("DARK • BAR ${state.barB}",color=Color(0xFF9FB5D5),fontSize=9.sp,fontWeight=FontWeight.Bold)
  }
 }
