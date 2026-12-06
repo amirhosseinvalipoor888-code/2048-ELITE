@@ -137,7 +137,7 @@ private fun HubHome(on2048:()->Unit,onTicTacToe:()->Unit,onConnectFour:()->Unit,
      Text("—  Play  •  Connect  •  Enjoy  —",color=Color(0xFFA9A7C0),fontSize=9.sp,letterSpacing=.3.sp)
     }
     Row(horizontalArrangement=Arrangement.spacedBy(9.dp)){
-     GlassRoundButton("♫",Color(0xFFB879FF)){onMusic()}
+     GlassRoundButton("♫",Color(0xFFB879FF),onMusic)
      GlassRoundButton("▥",Color(0xFF7CCBFF)){showStats=true}
      GlassRoundButton("⚙",Color(0xFFB6D7FF)){showSettings=true}
     }
@@ -173,7 +173,7 @@ private fun HubHome(on2048:()->Unit,onTicTacToe:()->Unit,onConnectFour:()->Unit,
    games.chunked(2).forEach { rowItems ->
     Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(9.dp)){
      rowItems.forEach { item ->
-      Column(Modifier.weight(1f).height(184.dp).clip(RoundedCornerShape(23.dp))
+      Column(Modifier.weight(1f).height(136.dp).clip(RoundedCornerShape(23.dp))
        .background(Brush.verticalGradient(listOf(item.color.copy(alpha=.20f),Color(0xFF101222),Color(0xFF03050D))))
        .border(1.dp,Brush.linearGradient(listOf(item.color.copy(alpha=.95f),Color(0xFF222A54),Color(0xFF36CFEA))),RoundedCornerShape(23.dp))
        .clickable{item.action()}.padding(9.dp)){
@@ -198,7 +198,7 @@ private fun HubHome(on2048:()->Unit,onTicTacToe:()->Unit,onConnectFour:()->Unit,
     Spacer(Modifier.height(9.dp))
    }
    // Wide neon music deck with genuine entry into the full music player.
-   Row(Modifier.fillMaxWidth().height(91.dp).clip(RoundedCornerShape(22.dp))
+   Row(Modifier.fillMaxWidth().height(70.dp).clip(RoundedCornerShape(22.dp))
     .background(Brush.horizontalGradient(listOf(Color(0xFF160B2D),Color(0xFF080D1C),Color(0xFF061C2B))))
     .border(1.dp,Brush.linearGradient(listOf(Color(0xFFB65BFF),Color(0xFF4259C8),Color(0xFF32D6E8))),RoundedCornerShape(22.dp))
     .clickable{onMusic()}.padding(horizontal=12.dp),verticalAlignment=Alignment.CenterVertically){
@@ -218,15 +218,15 @@ private fun HubHome(on2048:()->Unit,onTicTacToe:()->Unit,onConnectFour:()->Unit,
   }
   // Persistent three-section glass dock, just like the reference.
   Row(Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(start=12.dp,end=12.dp,bottom=10.dp)
-   .height(76.dp).clip(RoundedCornerShape(38.dp))
+   .height(58.dp).clip(RoundedCornerShape(38.dp))
    .background(Brush.horizontalGradient(listOf(Color(0xF5100924),Color(0xF50A1022),Color(0xF5061B29))))
    .border(1.dp,Brush.linearGradient(listOf(Color(0xFFB45DFF),Color(0xFF4D6FD8),Color(0xFF39D9EA))),RoundedCornerShape(38.dp))
    .padding(horizontal=8.dp),verticalAlignment=Alignment.CenterVertically){
-   DockItem("🎮","Games",true,Modifier.weight(1f)){}
+   DockItem("⌘","Games",true,Modifier.weight(1f)){}
    Box(Modifier.width(1.dp).height(37.dp).background(Color(0x665D6A9C)))
    DockItem("♫","Music",false,Modifier.weight(1f)){onMusic()}
    Box(Modifier.width(1.dp).height(37.dp).background(Color(0x665D6A9C)))
-   DockItem("♧","Multiplayer",false,Modifier.weight(1f)){onMultiplayer()}
+   DockItem("♙","Multiplayer",false,Modifier.weight(1f)){onMultiplayer()}
   }
   if(showSettings) AlertDialog(onDismissRequest={showSettings=false},containerColor=Color(0xFF101222),
    title={Text("ELITE ARCADE SETTINGS",color=Color.White)},
@@ -241,7 +241,7 @@ private fun HubHome(on2048:()->Unit,onTicTacToe:()->Unit,onConnectFour:()->Unit,
 
 @Composable
 private fun GlassRoundButton(icon:String,tint:Color,onClick:()->Unit){
- Box(Modifier.size(39.dp).clip(RoundedCornerShape(50))
+ Box(Modifier.size(32.dp).clip(RoundedCornerShape(50))
   .background(Brush.radialGradient(listOf(Color(0xFF242044),Color(0xFF070A14))))
   .border(1.dp,Brush.linearGradient(listOf(tint.copy(alpha=.9f),Color(0x887D9BCE))),RoundedCornerShape(50))
   .clickable{onClick()},contentAlignment=Alignment.Center){
@@ -262,8 +262,8 @@ private fun MiniMusicControl(icon:String,primary:Boolean=false,onClick:()->Unit)
 @Composable
 private fun DockItem(icon:String,label:String,selected:Boolean,modifier:Modifier=Modifier,onClick:()->Unit){
  Column(modifier.fillMaxHeight().clickable{onClick()},horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.Center){
-  Text(icon,color=if(selected)Color(0xFFD27CFF)else Color(0xFFB9C1D8),fontSize=24.sp)
-  Text(label,color=if(selected)Color(0xFFD27CFF)else Color(0xFFB9C1D8),fontSize=10.sp,fontWeight=if(selected)FontWeight.Bold else FontWeight.Normal)
+  Text(icon,color=if(selected)Color(0xFFD27CFF)else Color(0xFFB9C1D8),fontSize=22.sp,fontWeight=FontWeight.Bold)
+  Text(label,color=if(selected)Color(0xFFD27CFF)else Color(0xFFB9C1D8),fontSize=9.sp,fontWeight=if(selected)FontWeight.Bold else FontWeight.Normal)
  }
 }
 
