@@ -191,23 +191,35 @@ internal fun BackgammonGame(){
 
 @Composable
 private fun BGDie(value:Int,modifier:Modifier=Modifier){
- Box(modifier.shadow(12.dp,RoundedCornerShape(13.dp)).clip(RoundedCornerShape(13.dp))
-  .background(Brush.linearGradient(listOf(Color.White,Color(0xFFFFF4D9),Color(0xFFD8C29A),Color(0xFF8E704B))))
-  .border(2.dp,Color(0xFFFFEBCB),RoundedCornerShape(13.dp))){
-  Canvas(Modifier.fillMaxSize().padding(7.dp)){
+ Box(modifier
+  .shadow(18.dp,RoundedCornerShape(15.dp),clip=false)
+  .clip(RoundedCornerShape(15.dp))
+  .background(Brush.linearGradient(
+   colors=listOf(Color(0xFFFFFFFF),Color(0xFFFFF9EA),Color(0xFFE9D9B8),Color(0xFFB99A6D),Color(0xFFF9EBCF)),
+   start=Offset.Zero,end=Offset(180f,220f)))
+  .border(1.6.dp,Color(0xFFFFE6B5),RoundedCornerShape(15.dp))){
+  Canvas(Modifier.fillMaxSize()){
+   val w=size.width;val h=size.height
+   drawRoundRect(Brush.linearGradient(listOf(Color(0x66FFFFFF),Color.Transparent,Color(0x55916B3F))),
+    topLeft=Offset(2f,2f),size=Size(w-4f,h-4f),cornerRadius=androidx.compose.ui.geometry.CornerRadius(w*.13f))
+   drawLine(Color(0x99FFFFFF),Offset(w*.14f,h*.08f),Offset(w*.86f,h*.08f),strokeWidth=2f)
    val r=size.minDimension*.075f
-   val left=size.width*.25f;val centerX=size.width*.5f;val right=size.width*.75f
-   val top=size.height*.25f;val centerY=size.height*.5f;val bottom=size.height*.75f
+   val left=w*.25f;val cx=w*.5f;val right=w*.75f
+   val top=h*.25f;val cy=h*.5f;val bottom=h*.75f
    val dots=when(value){
-    1->listOf(Offset(centerX,centerY))
+    1->listOf(Offset(cx,cy))
     2->listOf(Offset(left,top),Offset(right,bottom))
-    3->listOf(Offset(left,top),Offset(centerX,centerY),Offset(right,bottom))
+    3->listOf(Offset(left,top),Offset(cx,cy),Offset(right,bottom))
     4->listOf(Offset(left,top),Offset(right,top),Offset(left,bottom),Offset(right,bottom))
-    5->listOf(Offset(left,top),Offset(right,top),Offset(centerX,centerY),Offset(left,bottom),Offset(right,bottom))
-    6->listOf(Offset(left,top),Offset(right,top),Offset(left,centerY),Offset(right,centerY),Offset(left,bottom),Offset(right,bottom))
+    5->listOf(Offset(left,top),Offset(right,top),Offset(cx,cy),Offset(left,bottom),Offset(right,bottom))
+    6->listOf(Offset(left,top),Offset(right,top),Offset(left,cy),Offset(right,cy),Offset(left,bottom),Offset(right,bottom))
     else->emptyList()
    }
-   dots.forEach{drawCircle(Color(0xFF161827),r,it)}
+   dots.forEach{p->
+    drawCircle(Color(0x553C2416),r*1.22f,Offset(p.x+1.5f,p.y+2f))
+    drawCircle(Brush.radialGradient(listOf(Color(0xFF3B3027),Color(0xFF090B10)),center=Offset(p.x-r*.25f,p.y-r*.3f),radius=r*1.7f),r,p)
+    drawCircle(Color(0x663B2414),r, p,style=Stroke(1f))
+   }
   }
  }
 }
@@ -233,9 +245,15 @@ private fun BGBoard(
     }
    }}){
    val w=size.width;val h=size.height;val barL=w*.455f;val barR=w*.545f
-   drawRoundRect(brush=Brush.linearGradient(listOf(Color(0xFFB77B45),Color(0xFF694126),Color(0xFF3B261D),Color(0xFFB77B45))),cornerRadius=androidx.compose.ui.geometry.CornerRadius(28f))
+   drawRoundRect(brush=Brush.linearGradient(listOf(Color(0xFFE7B873),Color(0xFF89552D),Color(0xFF3B2117),Color(0xFF9A6034),Color(0xFFE0AE68))),cornerRadius=androidx.compose.ui.geometry.CornerRadius(28f))
+   // Fine timber grain and inset gold frame.
+   for(i in 0..34){
+    val yy=12f+(h-24f)*i/34f
+    drawLine(Color(if(i%2==0)0x267A421F else 0x18FFE0A0),Offset(12f,yy),Offset(w-12f,yy),strokeWidth=if(i%5==0)2f else 1f)
+   }
    drawRoundRect(color=Color(0xFFFFD18B),topLeft=Offset(5f,5f),size=Size(w-10f,h-10f),cornerRadius=androidx.compose.ui.geometry.CornerRadius(25f),style=Stroke(3f))
-   drawRoundRect(brush=Brush.radialGradient(listOf(Color(0xFF55A66D),Color(0xFF23764E),Color(0xFF124A38)),center=Offset(w*.48f,h*.48f),radius=h*.78f),topLeft=Offset(12f,12f),size=Size(w-24f,h-24f),cornerRadius=androidx.compose.ui.geometry.CornerRadius(18f))
+   drawRoundRect(brush=Brush.linearGradient(listOf(Color(0xFF6C432B),Color(0xFF35251E),Color(0xFF69452E),Color(0xFF2C211B))),topLeft=Offset(12f,12f),size=Size(w-24f,h-24f),cornerRadius=androidx.compose.ui.geometry.CornerRadius(18f))
+   drawRoundRect(color=Color(0x99F3C77F),topLeft=Offset(18f,18f),size=Size(w-36f,h-36f),cornerRadius=androidx.compose.ui.geometry.CornerRadius(14f),style=Stroke(2f))
    for(i in 0..22){val yy=18f+(h-36f)*i/22f;drawLine(Color(0x187FE5A0),Offset(18f,yy),Offset(w-18f,yy),strokeWidth=1f)}
    drawRoundRect(brush=Brush.verticalGradient(listOf(Color(0xFF9A6338),Color(0xFF5B351F),Color(0xFF9A6338))),topLeft=Offset(barL,7f),size=Size(barR-barL,h-14f),cornerRadius=androidx.compose.ui.geometry.CornerRadius(9f))
    drawLine(Color(0xFFFFD18B),Offset(barL+5,h*.5f),Offset(barR-5,h*.5f),strokeWidth=2f)
