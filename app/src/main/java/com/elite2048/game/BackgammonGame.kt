@@ -24,6 +24,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.foundation.border
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.core.spring
@@ -76,6 +77,9 @@ internal fun BackgammonGame(){
  var thinking by remember{mutableStateOf(false)}
  var diceRollId by remember{mutableIntStateOf(0)}
  var rolling by remember{mutableStateOf(false)}
+ var animatedMove by remember{mutableStateOf<BGMove?>(null)}
+ var animatedSide by remember{mutableIntStateOf(1)}
+ val moveProgress= remember{Animatable(1f)}
  val rollScope= rememberCoroutineScope()
  val diceRotation by animateFloatAsState(targetValue=diceRollId*1440f,animationSpec=tween(1050),label="dice-roll")
  val diceScale by animateFloatAsState(targetValue=if(rolling)1.12f else 1f,animationSpec=spring(dampingRatio=.34f,stiffness=420f),label="dice-bounce")
@@ -119,7 +123,14 @@ internal fun BackgammonGame(){
  fun play(m:BGMove){
   if(s.offW>=15||s.offB>=15)return
   if(bluetoothRole!=0&&s.turn!=bluetoothRole)return
+  animatedSide=s.turn
+  animatedMove=m
   s=bgFinish(s,m);selected= -9
+  rollScope.launch{
+   moveProgress.snapTo(0f)
+   moveProgress.animateTo(1f,animationSpec=tween(390))
+   animatedMove=null
+  }
   if(s.dice.isEmpty()||bgAvailable(s).isEmpty())finish() else publish()
  }
  fun roll(){
@@ -188,6 +199,7 @@ internal fun BackgammonGame(){
   }
   BGBoard(
    state=s,selected=selected,legal=legal,reverse=matchConnected&&bluetoothRole==2,
+   animatedMove=animatedMove,animatedSide=animatedSide,moveProgress=moveProgress.value,
    onPointTap={idx->
     val move=targets.firstOrNull{it.to==idx}
     if(move!=null)play(move)
@@ -260,6 +272,7 @@ private fun BGDie(value:Int,modifier:Modifier=Modifier){
 @Composable
 private fun BGBoard(
  state:BGState,selected:Int,legal:List<BGMove>,reverse:Boolean=false,
+ animatedMove:BGMove?=null,animatedSide:Int=1,moveProgress:Float=1f,
  onPointTap:(Int)->Unit,onBarTap:()->Unit
 ){
  val glowTransition= rememberInfiniteTransition(label="board-target-glow")
@@ -321,7 +334,7 @@ private fun BGBoard(
     else{path.moveTo(cx-cw*.43f,h-9f);path.lineTo(cx+cw*.43f,h-9f);path.lineTo(cx,h*.575f);path.close()}
     val warm=idx%2==0
     drawPath(path,if(warm)Brush.verticalGradient(listOf(Color(0xFFFFD27A),Color(0xFFB56A32)))else Brush.verticalGradient(listOf(Color(0xFFF3E4C5),Color(0xFF9E815B))))
-    val count=state.points[idx]
+    val count=state.points[idx]-(if(animatedMove?.to==idx)if(animatedSide==1)1 else -1 else 0)
     if(count!=0){
      val light=count>0;val pieces=kotlin.math.abs(count).coerceAtMost(5)
      val baseR=(cw*.37f).coerceAtMost(h*.034f)
@@ -350,6 +363,36 @@ private fun BGBoard(
     val topIdx=if(reverse)23-topDisplay else topDisplay
     val bottomIdx=if(reverse)23-bottomDisplay else bottomDisplay
     drawPoint(topIdx,col,true);drawPoint(bottomIdx,col,false)
+   }
+   // Animate the moved checker over the board while temporarily hiding its settled copy.
+   animatedMove?.let{move->
+    fun pointLocation(index:Int):Offset{
+     if(index<0)return Offset((barL+barR)*.5f,if(animatedSide==1)h*.77f else h*.23f)
+     if(index>=24)return Offset(w*.94f,if(animatedSide==1)h*.94f else h*.06f)
+     var foundCol=0;var isTop=false
+     for(col in 0..11){
+      val ti=if(col<6)12+col else 18+(col-6)
+      val bi=if(col<6)11-col else 5-(col-6)
+      if(ti==index){foundCol=col;isTop=true;break}
+      if(bi==index){foundCol=col;isTop=false;break}
+     }
+     val x=centerX(foundCol)
+     val y=if(isTop)h*.16f else h*.84f
+     return Offset(x,y)
+    }
+    val start=pointLocation(move.from)
+    val end=pointLocation(move.to)
+    val t=moveProgress.coerceIn(0f,1f)
+    val eased=t*t*(3f-2f*t)
+    val p=Offset(start.x+(end.x-start.x)*eased,start.y+(end.y-start.y)*eased)
+    val radius=minOf(w*.035f,12f)
+    val light=animatedSide==1
+    drawCircle(Color(0xAA050505),radius*1.22f,Offset(p.x+2f,p.y+3f))
+    drawCircle(brush=Brush.radialGradient(
+     listOf(if(light)Color.White else Color(0xFFFFAAA0),if(light)Color(0xFFE6D4B0)else Color(0xFFE51F2A),if(light)Color(0xFF90734D)else Color(0xFF710D1B)),
+     center=Offset(p.x-radius*.28f,p.y-radius*.32f),radius=radius*1.9f),radius=radius*1.08f,center=p)
+    drawCircle(if(light)Color(0xFFFFE9C0)else Color(0xFFFF817B),radius*.96f,p,style=Stroke(2.2f))
+    drawCircle(Color(0x88FFFFFF),radius*.55f,Offset(p.x-radius*.2f,p.y-radius*.28f),style=Stroke(1.2f))
    }
    if(state.barW+state.barB>0){
     val white=state.barW.coerceAtMost(5);val black=state.barB.coerceAtMost(5)
