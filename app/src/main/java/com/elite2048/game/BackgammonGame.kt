@@ -121,7 +121,7 @@ internal fun BackgammonGame(){
  }
  fun finish(){s=s.copy(turn=3-s.turn,dice=emptyList());selected= -9;publish()}
  fun play(m:BGMove){
-  if(s.offW>=15||s.offB>=15)return
+  if(s.offW>=15||s.offB>=15||animatedMove!=null)return
   if(bluetoothRole!=0&&s.turn!=bluetoothRole)return
   animatedSide=s.turn
   animatedMove=m
@@ -134,7 +134,7 @@ internal fun BackgammonGame(){
   if(s.dice.isEmpty()||bgAvailable(s).isEmpty())finish() else publish()
  }
  fun roll(){
-  if(s.offW>=15||s.offB>=15)return
+  if(s.offW>=15||s.offB>=15||animatedMove!=null)return
   if(bluetoothRole!=0&&s.turn!=bluetoothRole)return
   if(s.dice.isEmpty()&&!rolling){
    rolling=true
@@ -373,8 +373,8 @@ private fun BGBoard(
      for(col in 0..11){
       val ti=if(col<6)12+col else 18+(col-6)
       val bi=if(col<6)11-col else 5-(col-6)
-      if(ti==index){foundCol=col;isTop=true;break}
-      if(bi==index){foundCol=col;isTop=false;break}
+      if((if(reverse)23-ti else ti)==index){foundCol=col;isTop=true;break}
+      if((if(reverse)23-bi else bi)==index){foundCol=col;isTop=false;break}
      }
      val x=centerX(foundCol)
      val y=if(isTop)h*.16f else h*.84f
@@ -393,9 +393,25 @@ private fun BGBoard(
      center=Offset(p.x-radius*.28f,p.y-radius*.32f),radius=radius*1.9f),radius=radius*1.08f,center=p)
     drawCircle(if(light)Color(0xFFFFE9C0)else Color(0xFFFF817B),radius*.96f,p,style=Stroke(2.2f))
     drawCircle(Color(0x88FFFFFF),radius*.55f,Offset(p.x-radius*.2f,p.y-radius*.28f),style=Stroke(1.2f))
+    if(move.hit){
+     val capturedWhite=animatedSide==2
+     val capturedTop=capturedWhite==!reverse
+     val barEnd=Offset((barL+barR)*.5f,if(capturedTop)h*.5f-18f else h*.5f+18f)
+     val hitT=t*t*(3f-2f*t)
+     val captured=Offset(end.x+(barEnd.x-end.x)*hitT,end.y+(barEnd.y-end.y)*hitT)
+     val impact=(1f-t).coerceIn(0f,1f)
+     val capturedColor=if(capturedWhite)Color(0xFFE9D9B9)else Color(0xFFE51F2A)
+     val capturedRim=if(capturedWhite)Color(0xFFFFF0D0)else Color(0xFFFF9B91)
+     drawCircle(Color(0xFFFFD36E).copy(alpha=impact*.75f),radius*(1.3f+impact*.65f),end,style=Stroke(3f+impact*2f))
+     drawCircle(Color(0xAA050505),radius*1.22f,Offset(captured.x+2f,captured.y+3f))
+     drawCircle(capturedColor,radius*1.08f,captured)
+     drawCircle(capturedRim,radius*.96f,captured,style=Stroke(2.2f))
+     drawCircle(Color(0x88FFFFFF),radius*.55f,Offset(captured.x-radius*.2f,captured.y-radius*.28f),style=Stroke(1.2f))
+    }
    }
    if(state.barW+state.barB>0){
-    val white=state.barW.coerceAtMost(5);val black=state.barB.coerceAtMost(5)
+    val white=(state.barW-(if(animatedMove?.hit==true&&animatedSide==2)1 else 0)).coerceAtLeast(0).coerceAtMost(5)
+    val black=(state.barB-(if(animatedMove?.hit==true&&animatedSide==1)1 else 0)).coerceAtLeast(0).coerceAtMost(5)
     val total=(white+black).coerceAtMost(10)
     repeat(total){n->
      val isWhite=n<white
