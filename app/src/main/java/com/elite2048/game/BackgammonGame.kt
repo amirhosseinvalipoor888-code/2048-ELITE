@@ -272,6 +272,8 @@ private fun BGBoard(
    val w=size.width;val h=size.height;val barL=w*.455f;val barR=w*.545f
    drawRoundRect(brush=Brush.linearGradient(listOf(Color(0xFFB77B45),Color(0xFF694126),Color(0xFF3B261D),Color(0xFFB77B45))),cornerRadius=androidx.compose.ui.geometry.CornerRadius(28f))
    drawRoundRect(color=Color(0xFFFFD18B),topLeft=Offset(5f,5f),size=Size(w-10f,h-10f),cornerRadius=androidx.compose.ui.geometry.CornerRadius(25f),style=Stroke(3f))
+   drawRoundRect(brush=Brush.radialGradient(listOf(Color(0xFF55A66D),Color(0xFF23764E),Color(0xFF124A38)),center=Offset(w*.48f,h*.48f),radius=h*.78f),topLeft=Offset(12f,12f),size=Size(w-24f,h-24f),cornerRadius=androidx.compose.ui.geometry.CornerRadius(18f))
+   for(i in 0..22){val yy=18f+(h-36f)*i/22f;drawLine(Color(0x187FE5A0),Offset(18f,yy),Offset(w-18f,yy),strokeWidth=1f)}
    drawRoundRect(brush=Brush.verticalGradient(listOf(Color(0xFF9A6338),Color(0xFF5B351F),Color(0xFF9A6338))),topLeft=Offset(barL,7f),size=Size(barR-barL,h-14f),cornerRadius=androidx.compose.ui.geometry.CornerRadius(9f))
    drawLine(Color(0xFFFFD18B),Offset(barL+5,h*.5f),Offset(barR-5,h*.5f),strokeWidth=2f)
    val leftW=barL-9f;val rightW=w-barR-9f
@@ -292,14 +294,15 @@ private fun BGBoard(
     val count=state.points[idx]
     if(count!=0){
      val light=count>0;val pieces=kotlin.math.abs(count).coerceAtMost(5)
-     val r=(cw*.31f).coerceAtMost(h*.034f)
+     val r=(cw*.37f).coerceAtMost(h*.034f)
      repeat(pieces){n->
       val cy=if(top)15f+r+n*(r*2f+3f) else h-15f-r-n*(r*2f+3f)
       val fill=if(light)Brush.radialGradient(listOf(Color(0xFFFFF9E8),Color(0xFFE6D4B0),Color(0xFF90734D)),center=Offset(cx-r*.25f,cy-r*.3f),radius=r*1.8f)
        else Brush.radialGradient(listOf(Color(0xFFFF716B),Color(0xFFE51F2A),Color(0xFF710D1B)),center=Offset(cx-r*.2f,cy-r*.3f),radius=r*1.8f)
+      drawCircle(color=Color(0x99000000),radius=r*1.12f,center=Offset(cx+r*.10f,cy+r*.20f))
       drawCircle(brush=fill,radius=r,center=Offset(cx,cy))
       drawCircle(color=if(light)Color(0xFFFFE9C0)else Color(0xFFFF9B91),radius=r,center=Offset(cx,cy),style=Stroke(1.7f))
-      drawCircle(color=if(light)Color(0x66FFFFFF)else Color(0x557B9DC8),radius=r*.68f,center=Offset(cx,cy),style=Stroke(1f))
+      drawCircle(color=if(light)Color(0x66FFFFFF)else Color(0x66FFD0C8),radius=r*.68f,center=Offset(cx,cy),style=Stroke(1f))
      }
      if(kotlin.math.abs(count)>5)drawCircle(Color(0xFFE7D8BC),r*.48f,Offset(cx,if(top)h*.40f else h*.60f))
     }
@@ -309,7 +312,7 @@ private fun BGBoard(
     val bottomIdx=if(col<6)11-col else 5-(col-6)
     drawPoint(topIdx,col,true);drawPoint(bottomIdx,col,false)
     val paint=android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply{
-     color=android.graphics.Color.argb(190,205,214,228)
+     color=android.graphics.Color.argb(245,255,242,208)
      textSize=(w*.022f).coerceIn(9f,13f)
      textAlign=android.graphics.Paint.Align.CENTER
      typeface=android.graphics.Typeface.create("sans-serif-medium",android.graphics.Typeface.BOLD)
@@ -332,7 +335,7 @@ private fun BGBoard(
   }
  }
  Row(Modifier.fillMaxWidth().padding(top=7.dp),horizontalArrangement=Arrangement.SpaceBetween){
-  Text("LIGHT • BAR ${state.barW}",color=Color(0xFFE9D9B9),fontSize=9.sp,fontWeight=FontWeight.Bold)
-  Text("DARK • BAR ${state.barB}",color=Color(0xFF9FB5D5),fontSize=9.sp,fontWeight=FontWeight.Bold)
+  Text("LIGHT • BAR ${state.barW}",color=Color(0xFFFFE6B8),fontSize=10.sp,fontWeight=FontWeight.Bold)
+  Text("DARK • BAR ${state.barB}",color=Color(0xFFFFC5C5),fontSize=10.sp,fontWeight=FontWeight.Bold)
  }
 }
