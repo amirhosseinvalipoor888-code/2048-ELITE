@@ -30,6 +30,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlin.random.Random
 
 private fun bgRoll(s:BGState):BGState{
@@ -56,8 +57,12 @@ internal fun BackgammonGame(){
  var ai by remember{mutableStateOf(true)}
  var thinking by remember{mutableStateOf(false)}
  var diceRollId by remember{mutableIntStateOf(0)}
- val diceRotation by animateFloatAsState(targetValue=diceRollId*720f,animationSpec=tween(900),label="dice-roll")
- val diceScale by animateFloatAsState(targetValue=if(diceRollId%2==1)1.08f else 1f,animationSpec=spring(dampingRatio=.38f,stiffness=650f),label="dice-bounce")
+ var rolling by remember{mutableStateOf(false)}
+ val rollScope= rememberCoroutineScope()
+ val diceRotation by animateFloatAsState(targetValue=diceRollId*1440f,animationSpec=tween(1050),label="dice-roll")
+ val diceScale by animateFloatAsState(targetValue=if(rolling)1.12f else 1f,animationSpec=spring(dampingRatio=.34f,stiffness=420f),label="dice-bounce")
+ val diceLift by animateFloatAsState(targetValue=if(rolling)-18f else 0f,animationSpec=tween(if(rolling)420 else 260),label="dice-lift")
+ val diceTilt by animateFloatAsState(targetValue=if(rolling)12f else 0f,animationSpec=spring(dampingRatio=.42f,stiffness=360f),label="dice-tilt")
  var bluetoothRole by remember{mutableIntStateOf(0)}
  var matchConnected by remember{mutableStateOf(false)}
  var incomingState by remember{mutableStateOf("")}
@@ -102,7 +107,17 @@ internal fun BackgammonGame(){
  fun roll(){
   if(s.offW>=15||s.offB>=15)return
   if(bluetoothRole!=0&&s.turn!=bluetoothRole)return
-  if(s.dice.isEmpty()){diceRollId++;s=bgRoll(s);publish()}
+  if(s.dice.isEmpty()&&!rolling){
+   rolling=true
+   diceRollId++
+   rollScope.launch{
+    // Let the dice tumble and settle before revealing the authoritative random result.
+    delay(1080)
+    s=bgRoll(s)
+    rolling=false
+    publish()
+   }
+  }
  }
  LaunchedEffect(s.dice,s.turn,bluetoothRole,ai){
   if(s.dice.isNotEmpty() && legal.isEmpty() && (bluetoothRole==0 || s.turn==bluetoothRole)){
@@ -110,9 +125,9 @@ internal fun BackgammonGame(){
    if(s.dice.isNotEmpty() && bgAvailable(s).isEmpty()) finish()
   }
  }
- LaunchedEffect(s,ai,bluetoothRole){
-  if(bluetoothRole==0&&ai&&s.turn==2&&s.offB<15){
-   if(s.dice.isEmpty()){thinking=true;delay(950);roll();thinking=false}
+ LaunchedEffect(s,ai,bluetoothRole,rolling){
+  if(bluetoothRole==0&&ai&&s.turn==2&&s.offB<15&&!rolling){
+   if(s.dice.isEmpty()){thinking=true;delay(650);roll();thinking=false}
    else if(legal.isNotEmpty()){thinking=true;delay(1250);bgAI(s)?.let{play(it)};thinking=false}
    else finish()
   }
@@ -167,13 +182,13 @@ internal fun BackgammonGame(){
   if(s.dice.isNotEmpty()) Text("DICE  ${s.dice.joinToString("  •  ")}",color=Color(0xFFFFE7B8),fontSize=12.sp,fontWeight=FontWeight.Black,letterSpacing=1.5.sp)
   Row(Modifier.fillMaxWidth().padding(vertical=if(matchConnected)2.dp else 8.dp),horizontalArrangement=Arrangement.Center,verticalAlignment=Alignment.CenterVertically){
    if(s.dice.isEmpty()&&s.offW<15&&s.offB<15){
-    BGDie(0,Modifier.size(if(matchConnected)60.dp else 56.dp).graphicsLayer{rotationX=diceRotation;rotationY=diceRotation*.7f;rotationZ=diceRotation*.35f;cameraDistance=12f*density;scaleX=diceScale;scaleY=diceScale})
+    BGDie(0,Modifier.size(if(matchConnected)60.dp else 56.dp).graphicsLayer{rotationX=diceRotation+diceTilt;rotationY=diceRotation*.72f-diceTilt;rotationZ=diceRotation*.38f;cameraDistance=12f*density;scaleX=diceScale;scaleY=diceScale;translationY=diceLift*density})
     Spacer(Modifier.width(13.dp))
-    BGDie(0,Modifier.size(if(matchConnected)60.dp else 56.dp).graphicsLayer{rotationX=-diceRotation;rotationY=diceRotation*.8f;rotationZ=-diceRotation*.3f;cameraDistance=12f*density;scaleX=diceScale;scaleY=diceScale})
+    BGDie(0,Modifier.size(if(matchConnected)60.dp else 56.dp).graphicsLayer{rotationX=-diceRotation-diceTilt;rotationY=diceRotation*.84f+diceTilt;rotationZ=-diceRotation*.34f;cameraDistance=12f*density;scaleX=diceScale;scaleY=diceScale;translationY=diceLift*density*.72f})
     Spacer(Modifier.width(14.dp))
-    Button(onClick=::roll,enabled=!thinking&&(bluetoothRole==0||s.turn==bluetoothRole)&&(!ai||s.turn==1),
+    Button(onClick=::roll,enabled=!thinking&&!rolling&&(bluetoothRole==0||s.turn==bluetoothRole)&&(!ai||s.turn==1),
      colors=ButtonDefaults.buttonColors(containerColor=Color(0xFF7044B8),contentColor=Color.White)){
-     Text("ROLL DICE",fontWeight=FontWeight.Black,letterSpacing=1.sp)
+     Text(if(rolling)"ROLLING…" else "ROLL DICE",fontWeight=FontWeight.Black,letterSpacing=1.sp)
     }
    }else{
     s.dice.forEachIndexed{idx,value->
