@@ -32,6 +32,23 @@ import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.delay
 import kotlin.random.Random
 
+private fun bgRoll(s:BGState):BGState{
+ val a=Random.nextInt(1,7);val b=Random.nextInt(1,7)
+ return s.copy(dice=if(a==b)List(4){a}else listOf(maxOf(a,b),minOf(a,b)))
+}
+private fun bgEvaluate(s:BGState):Double{
+ var whitePip=0;var blackPip=0;var madeWhite=0;var madeBlack=0;var blotsWhite=0;var blotsBlack=0
+ s.points.forEachIndexed{i,v->
+  if(v>0){whitePip+=v*(24-i);if(v>=2)madeWhite++;if(v==1)blotsWhite++}
+  if(v<0){blackPip+=(-v)*(i+1);if(v<=-2)madeBlack++;if(v== -1)blotsBlack++}
+ }
+ return s.offB*125.0-s.offW*140.0+s.barW*48.0-s.barB*52.0+
+  madeBlack*9.0-madeWhite*9.0+blotsWhite*6.0-blotsBlack*7.0+(whitePip-blackPip)*.55
+}
+private fun bgAI(s:BGState):BGMove?=bgAvailable(s).maxByOrNull{
+ bgEvaluate(bgFinish(s,it))+(if(it.hit)12.0 else 0.0)+(if(it.to==24||it.to== -2)8.0 else 0.0)
+}
+
 @Composable
 internal fun BackgammonGame(){
  var s by remember{mutableStateOf(bgInitial())}
