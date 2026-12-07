@@ -251,12 +251,20 @@ private fun BGBoard(
     val yy=12f+(h-24f)*i/34f
     drawLine(Color(if(i%2==0)0x267A421F else 0x18FFE0A0),Offset(12f,yy),Offset(w-12f,yy),strokeWidth=if(i%5==0)2f else 1f)
    }
+   // Layered lacquered-wood frame with inner gold pinstripe and bevel.
+   drawRoundRect(color=Color(0xAA1A0D08),topLeft=Offset(2f,3f),size=Size(w-4f,h-4f),cornerRadius=androidx.compose.ui.geometry.CornerRadius(28f),style=Stroke(7f))
    drawRoundRect(color=Color(0xFFFFD18B),topLeft=Offset(5f,5f),size=Size(w-10f,h-10f),cornerRadius=androidx.compose.ui.geometry.CornerRadius(25f),style=Stroke(3f))
-   drawRoundRect(brush=Brush.linearGradient(listOf(Color(0xFF6C432B),Color(0xFF35251E),Color(0xFF69452E),Color(0xFF2C211B))),topLeft=Offset(12f,12f),size=Size(w-24f,h-24f),cornerRadius=androidx.compose.ui.geometry.CornerRadius(18f))
-   drawRoundRect(color=Color(0x99F3C77F),topLeft=Offset(18f,18f),size=Size(w-36f,h-36f),cornerRadius=androidx.compose.ui.geometry.CornerRadius(14f),style=Stroke(2f))
+   drawRoundRect(brush=Brush.linearGradient(listOf(Color(0xFF8A5837),Color(0xFF24140F),Color(0xFF70452D),Color(0xFF2C211B),Color(0xFF9A6338))),topLeft=Offset(10f,10f),size=Size(w-20f,h-20f),cornerRadius=androidx.compose.ui.geometry.CornerRadius(20f))
+   drawRoundRect(brush=Brush.linearGradient(listOf(Color(0xFFFFE3A7),Color(0xFF8E5B30),Color(0xFFFFD58B))),topLeft=Offset(15f,15f),size=Size(w-30f,h-30f),cornerRadius=androidx.compose.ui.geometry.CornerRadius(16f),style=Stroke(2.2f))
+   drawRoundRect(color=Color(0x99F3C77F),topLeft=Offset(20f,20f),size=Size(w-40f,h-40f),cornerRadius=androidx.compose.ui.geometry.CornerRadius(12f),style=Stroke(1f))
    for(i in 0..22){val yy=18f+(h-36f)*i/22f;drawLine(Color(0x187FE5A0),Offset(18f,yy),Offset(w-18f,yy),strokeWidth=1f)}
    drawRoundRect(brush=Brush.verticalGradient(listOf(Color(0xFF9A6338),Color(0xFF5B351F),Color(0xFF9A6338))),topLeft=Offset(barL,7f),size=Size(barR-barL,h-14f),cornerRadius=androidx.compose.ui.geometry.CornerRadius(9f))
-   drawLine(Color(0xFFFFD18B),Offset(barL+5,h*.5f),Offset(barR-5,h*.5f),strokeWidth=2f)
+   drawLine(Color(0xFFFFE3A7),Offset(barL+5,h*.5f),Offset(barR-5,h*.5f),strokeWidth=2.4f)
+   drawLine(Color(0x88401F10),Offset(barL+2f,18f),Offset(barL+2f,h-18f),strokeWidth=2f)
+   drawLine(Color(0x88FFE0A0),Offset(barR-2f,18f),Offset(barR-2f,h-18f),strokeWidth=1.4f)
+   // Subtle center medallion and engraved hinge detail.
+   drawCircle(brush=Brush.radialGradient(listOf(Color(0xFFB98A4B),Color(0xFF4A2918)),center=Offset(w*.5f,h*.5f),radius=w*.055f),radius=w*.035f,center=Offset(w*.5f,h*.5f))
+   drawCircle(Color(0xFFFFD98F),radius=w*.025f,center=Offset(w*.5f,h*.5f),style=Stroke(1.4f))
    val leftW=barL-9f;val rightW=w-barR-9f
    fun centerX(col:Int):Float=if(col<6)5f+leftW/6f*(col+.5f) else barR+4f+rightW/6f*(col-6+.5f)
    fun drawPoint(idx:Int,col:Int,top:Boolean){
@@ -280,10 +288,16 @@ private fun BGBoard(
       val cy=if(top)15f+r+n*(r*2f+3f) else h-15f-r-n*(r*2f+3f)
       val fill=if(light)Brush.radialGradient(listOf(Color(0xFFFFF9E8),Color(0xFFE6D4B0),Color(0xFF90734D)),center=Offset(cx-r*.25f,cy-r*.3f),radius=r*1.8f)
        else Brush.radialGradient(listOf(Color(0xFFFF716B),Color(0xFFE51F2A),Color(0xFF710D1B)),center=Offset(cx-r*.2f,cy-r*.3f),radius=r*1.8f)
-      drawCircle(color=Color(0x99000000),radius=r*1.12f,center=Offset(cx+r*.10f,cy+r*.20f))
-      drawCircle(brush=fill,radius=r,center=Offset(cx,cy))
-      drawCircle(color=if(light)Color(0xFFFFE9C0)else Color(0xFFFF9B91),radius=r,center=Offset(cx,cy),style=Stroke(1.7f))
-      drawCircle(color=if(light)Color(0x66FFFFFF)else Color(0x66FFD0C8),radius=r*.68f,center=Offset(cx,cy),style=Stroke(1f))
+      // Deep contact shadow, polished enamel body, double metal rim and specular highlight.
+      drawCircle(color=Color(0xAA120B08),radius=r*1.16f,center=Offset(cx+r*.12f,cy+r*.22f))
+      drawCircle(brush=Brush.radialGradient(
+       listOf(if(light)Color(0xFFFFFFFF)else Color(0xFFFFAAA0),if(light)Color(0xFFF0DFC0)else Color(0xFFE92A35),if(light)Color(0xFFB18A58)else Color(0xFF790B18)),
+       center=Offset(cx-r*.30f,cy-r*.38f),radius=r*1.9f),radius=r*1.04f,center=Offset(cx,cy))
+      drawCircle(color=if(light)Color(0xFFFFE9C0)else Color(0xFFFF817B),radius=r*.96f,center=Offset(cx,cy),style=Stroke(2.2f))
+      drawCircle(color=if(light)Color(0xFF9B774B)else Color(0xFF8F101B),radius=r*.82f,center=Offset(cx,cy),style=Stroke(1.2f))
+      drawCircle(color=if(light)Color(0x77FFFFFF)else Color(0x66FFD0C8),radius=r*.68f,center=Offset(cx-r*.04f,cy-r*.04f),style=Stroke(1.2f))
+      drawOval(brush=Brush.radialGradient(listOf(Color(0x88FFFFFF),Color.Transparent),center=Offset(cx-r*.32f,cy-r*.48f),radius=r*.78f),
+       topLeft=Offset(cx-r*.64f,cy-r*.78f),size=Size(r*.92f,r*.42f))
      }
      if(kotlin.math.abs(count)>5)drawCircle(Color(0xFFE7D8BC),r*.48f,Offset(cx,if(top)h*.40f else h*.60f))
     }
