@@ -46,9 +46,23 @@ private fun bgEvaluate(s:BGState):Double{
  return s.offB*125.0-s.offW*140.0+s.barW*48.0-s.barB*52.0+
   madeBlack*9.0-madeWhite*9.0+blotsWhite*6.0-blotsBlack*7.0+(whitePip-blackPip)*.55
 }
-private fun bgAI(s:BGState):BGMove?=bgAvailable(s).maxByOrNull{
- bgEvaluate(bgFinish(s,it))+(if(it.hit)12.0 else 0.0)+(if(it.to==24||it.to== -2)8.0 else 0.0)
+// Evaluate complete turns rather than greedily scoring only the first checker move.
+// bgAvailable enforces the maximum-dice and higher-die rules at every search node.
+private fun bgBestTurnValue(s:BGState,depth:Int=0):Double{
+ if(s.dice.isEmpty()||depth>=4||s.offW>=15||s.offB>=15)return bgEvaluate(s)
+ val moves=bgAvailable(s)
+ if(moves.isEmpty())return bgEvaluate(s)
+ return moves.maxOf{m->
+  val next=bgFinish(s,m)
+  val tactical=(if(m.hit)18.0 else 0.0)+(if(m.to==24||m.to== -2)12.0 else 0.0)
+  bgBestTurnValue(next,depth+1)+tactical
+ }
 }
+private fun bgAI(s:BGState):BGMove?=bgAvailable(s).maxWithOrNull(
+ compareBy<BGMove>{bgBestTurnValue(bgFinish(s,it),1)}
+  .thenBy{if(it.hit)1 else 0}
+  .thenBy{if(it.to==24||it.to== -2)1 else 0}
+)
 
 @Composable
 internal fun BackgammonGame(){
