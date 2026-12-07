@@ -29,8 +29,6 @@ import androidx.compose.animation.core.spring
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
-import androidx.compose.ui.graphics.nativeCanvas
 import kotlinx.coroutines.delay
 import kotlin.random.Random
 
@@ -112,6 +110,7 @@ internal fun BackgammonGame(){
  var incomingState by remember{mutableStateOf("")}
  val legal=remember(s){bgAvailable(s)}
  val targets=legal.filter{it.from==selected}
+ val bearOffTarget=targets.firstOrNull{it.to==if(s.turn==1)24 else -2}
 
  DisposableEffect(Unit){
   BluetoothMusicSync.setGameListener{incomingState=it}
@@ -160,8 +159,8 @@ internal fun BackgammonGame(){
  }
  LaunchedEffect(s,ai,bluetoothRole){
   if(bluetoothRole==0&&ai&&s.turn==2&&s.offB<15){
-   if(s.dice.isEmpty()){delay(300);roll()}
-   else if(legal.isNotEmpty()){thinking=true;delay(280);bgAI(s)?.let{play(it)};thinking=false}
+   if(s.dice.isEmpty()){thinking=true;delay(950);roll();thinking=false}
+   else if(legal.isNotEmpty()){thinking=true;delay(1250);bgAI(s)?.let{play(it)};thinking=false}
    else finish()
   }
  }
@@ -191,14 +190,22 @@ internal fun BackgammonGame(){
    color=if(s.turn==1)Color(0xFFFFE6B4)else Color(0xFFB7C9E6),fontSize=if(matchConnected)12.sp else 11.sp,fontWeight=FontWeight.Bold,letterSpacing=1.sp)
   Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceEvenly,verticalAlignment=Alignment.CenterVertically){
    Text("LIGHT  ${s.offW}/15",color=Color(0xFFF3D6A0),fontSize=12.sp,fontWeight=FontWeight.Bold)
-   Text("BAR  ${s.barW} : ${s.barB}",color=Color.White,fontSize=12.sp,modifier=Modifier.clickable(enabled=s.turn==1&&s.barW>0&&!thinking&&(bluetoothRole==0||bluetoothRole==1)){selected= -1}.padding(6.dp))
+   Text("BAR  ${s.barW} : ${s.barB}",color=Color.White,fontSize=12.sp,modifier=Modifier.clickable(enabled=!thinking&&((s.turn==1&&s.barW>0)||(s.turn==2&&s.barB>0))&&(bluetoothRole==0||s.turn==bluetoothRole)){selected= -1}.padding(6.dp))
    Text("DARK  ${s.offB}/15",color=Color(0xFFB7C9E6),fontSize=12.sp,fontWeight=FontWeight.Bold)
   }
+  if(bearOffTarget!=null&&s.dice.isNotEmpty()){
+   Button(onClick={play(bearOffTarget)},enabled=!thinking&&(bluetoothRole==0||s.turn==bluetoothRole),
+    colors=ButtonDefaults.buttonColors(containerColor=Color(0xFFB77B45),contentColor=Color.White),
+    modifier=Modifier.fillMaxWidth(.72f).height(42.dp)){
+    Text(if(s.turn==1)"LIGHT • BEAR OFF" else "DARK • BEAR OFF",fontWeight=FontWeight.Black,letterSpacing=1.sp)
+   }
+  }
   BGBoard(
-   state=s,selected=selected,legal=legal,
+   state=s,selected=selected,legal=legal,reverse=matchConnected&&bluetoothRole==2,
    onPointTap={idx->
     val move=targets.firstOrNull{it.to==idx}
     if(move!=null)play(move)
+    else if((s.turn==1&&s.barW>0)||(s.turn==2&&s.barB>0))selected= -1
     else if((s.turn==1&&s.points[idx]>0)||(s.turn==2&&s.points[idx]<0))selected=idx
     else selected=-9
    },
@@ -254,7 +261,7 @@ private fun BGDie(value:Int,modifier:Modifier=Modifier){
 
 @Composable
 private fun BGBoard(
- state:BGState,selected:Int,legal:List<BGMove>,
+ state:BGState,selected:Int,legal:List<BGMove>,reverse:Boolean=false,
  onPointTap:(Int)->Unit,onBarTap:()->Unit
 ){
  BoxWithConstraints(Modifier.fillMaxWidth().padding(horizontal=2.dp)){
@@ -267,7 +274,8 @@ private fun BGBoard(
      val left=x<.455f
      val usableX=if(left)x/.455f else (x-.545f)/.455f
      val col=(usableX*6f).toInt().coerceIn(0,5)
-     val idx=if(y<.5f){if(left)12+col else 18+col}else{if(left)11-col else 5-col}
+     val displayIdx=if(y<.5f){if(left)12+col else 18+col}else{if(left)11-col else 5-col}
+     val idx=if(reverse)23-displayIdx else displayIdx
      onPointTap(idx)
     }
    }}){
@@ -310,28 +318,24 @@ private fun BGBoard(
     }
    }
    for(col in 0..11){
-    val topIdx=if(col<6)12+col else 18+(col-6)
-    val bottomIdx=if(col<6)11-col else 5-(col-6)
+    val topDisplay=if(col<6)12+col else 18+(col-6)
+    val bottomDisplay=if(col<6)11-col else 5-(col-6)
+    val topIdx=if(reverse)23-topDisplay else topDisplay
+    val bottomIdx=if(reverse)23-bottomDisplay else bottomDisplay
     drawPoint(topIdx,col,true);drawPoint(bottomIdx,col,false)
-    val paint=android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply{
-     color=android.graphics.Color.argb(245,255,242,208)
-     textSize=(w*.022f).coerceIn(9f,13f)
-     textAlign=android.graphics.Paint.Align.CENTER
-     typeface=android.graphics.Typeface.create("sans-serif-medium",android.graphics.Typeface.BOLD)
-    }
-    drawContext.canvas.nativeCanvas.drawText((24-topIdx).toString(),centerX(col),h*.465f,paint)
-    drawContext.canvas.nativeCanvas.drawText((24-bottomIdx).toString(),centerX(col),h*.535f,paint)
    }
    if(state.barW+state.barB>0){
     val white=state.barW.coerceAtMost(5);val black=state.barB.coerceAtMost(5)
     val total=(white+black).coerceAtMost(10)
     repeat(total){n->
-     val sideW=n<white
-     val localIndex=if(sideW)n else n-white
-     val cy=if(sideW)h*.5f-8f-localIndex*minOf(w*.055f,18f) else h*.5f+8f+localIndex*minOf(w*.055f,18f)
+     val isWhite=n<white
+     val localIndex=if(isWhite)n else n-white
+     val whiteOnTop=!reverse
+     val topSide=if(isWhite)whiteOnTop else !whiteOnTop
+     val cy=if(topSide)h*.5f-8f-localIndex*minOf(w*.055f,18f) else h*.5f+8f+localIndex*minOf(w*.055f,18f)
      val cx=(barL+barR)*.5f;val radius=minOf(w*.035f,12f)
-     drawCircle(if(sideW)Color(0xFFE9D9B9)else Color(0xFF172238),radius=radius,center=Offset(cx,cy))
-     drawCircle(if(sideW)Color(0xFFFFF0D0)else Color(0xFF91A9C9),radius=radius,center=Offset(cx,cy),style=Stroke(1.5f))
+     drawCircle(if(isWhite)Color(0xFFE9D9B9)else Color(0xFFE51F2A),radius=radius,center=Offset(cx,cy))
+     drawCircle(if(isWhite)Color(0xFFFFF0D0)else Color(0xFFFF9B91),radius=radius,center=Offset(cx,cy),style=Stroke(1.5f))
     }
    }
   }
