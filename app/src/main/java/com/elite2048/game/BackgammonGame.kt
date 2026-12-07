@@ -12,6 +12,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -203,6 +204,7 @@ internal fun BackgammonGame(){
    },
    onBarTap={if((s.turn==1&&s.barW>0)||(s.turn==2&&s.barB>0))selected=-1}
   )
+  if(s.dice.isNotEmpty()) Text("DICE  ${s.dice.joinToString("  •  ")}",color=Color(0xFFFFE7B8),fontSize=12.sp,fontWeight=FontWeight.Black,letterSpacing=1.5.sp)
   Row(Modifier.fillMaxWidth().padding(vertical=if(matchConnected)2.dp else 8.dp),horizontalArrangement=Arrangement.Center,verticalAlignment=Alignment.CenterVertically){
    if(s.dice.isEmpty()&&s.offW<15&&s.offB<15){
     BGDie(0,Modifier.size(if(matchConnected)60.dp else 56.dp).graphicsLayer{rotationX=diceRotation;rotationY=diceRotation*.7f;rotationZ=diceRotation*.35f;cameraDistance=12f*density;scaleX=diceScale;scaleY=diceScale})
@@ -229,7 +231,7 @@ internal fun BackgammonGame(){
 
 @Composable
 private fun BGDie(value:Int,modifier:Modifier=Modifier){
- Box(modifier.clip(RoundedCornerShape(13.dp))
+ Box(modifier.shadow(12.dp,RoundedCornerShape(13.dp)).clip(RoundedCornerShape(13.dp))
   .background(Brush.linearGradient(listOf(Color.White,Color(0xFFFFF4D9),Color(0xFFD8C29A),Color(0xFF8E704B))))
   .border(2.dp,Color(0xFFFFEBCB),RoundedCornerShape(13.dp))){
   Canvas(Modifier.fillMaxSize().padding(7.dp)){
