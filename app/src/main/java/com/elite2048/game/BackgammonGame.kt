@@ -165,7 +165,7 @@ internal fun BackgammonGame(){
   }
  }
  val screenModifier=if(matchConnected) Modifier.fillMaxSize() else Modifier.fillMaxSize().verticalScroll(rememberScrollState())
- Column(screenModifier.padding(horizontal=if(matchConnected)10.dp else 12.dp,vertical=if(matchConnected)8.dp else 12.dp),
+ Column(screenModifier.background(Brush.radialGradient(listOf(Color(0xFF286B4B),Color(0xFF124638),Color(0xFF071F20)))).padding(horizontal=if(matchConnected)10.dp else 12.dp,vertical=if(matchConnected)8.dp else 12.dp),
   horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=if(matchConnected)Arrangement.SpaceEvenly else Arrangement.Top){
   if(matchConnected){
    Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.SpaceBetween){
@@ -205,9 +205,9 @@ internal fun BackgammonGame(){
   )
   Row(Modifier.fillMaxWidth().padding(vertical=if(matchConnected)2.dp else 8.dp),horizontalArrangement=Arrangement.Center,verticalAlignment=Alignment.CenterVertically){
    if(s.dice.isEmpty()&&s.offW<15&&s.offB<15){
-    BGDie(0,Modifier.size(if(matchConnected)52.dp else 48.dp).graphicsLayer{rotationX=diceRotation;rotationY=diceRotation*.7f;rotationZ=diceRotation*.35f;cameraDistance=12f*density;scaleX=diceScale;scaleY=diceScale})
+    BGDie(0,Modifier.size(if(matchConnected)60.dp else 56.dp).graphicsLayer{rotationX=diceRotation;rotationY=diceRotation*.7f;rotationZ=diceRotation*.35f;cameraDistance=12f*density;scaleX=diceScale;scaleY=diceScale})
     Spacer(Modifier.width(13.dp))
-    BGDie(0,Modifier.size(if(matchConnected)52.dp else 48.dp).graphicsLayer{rotationX=-diceRotation;rotationY=diceRotation*.8f;rotationZ=-diceRotation*.3f;cameraDistance=12f*density;scaleX=diceScale;scaleY=diceScale})
+    BGDie(0,Modifier.size(if(matchConnected)60.dp else 56.dp).graphicsLayer{rotationX=-diceRotation;rotationY=diceRotation*.8f;rotationZ=-diceRotation*.3f;cameraDistance=12f*density;scaleX=diceScale;scaleY=diceScale})
     Spacer(Modifier.width(14.dp))
     Button(onClick=::roll,enabled=!thinking&&(bluetoothRole==0||s.turn==bluetoothRole)&&(!ai||s.turn==1),
      colors=ButtonDefaults.buttonColors(containerColor=Color(0xFF7044B8),contentColor=Color.White)){
@@ -215,7 +215,7 @@ internal fun BackgammonGame(){
     }
    }else{
     s.dice.forEachIndexed{idx,value->
-     BGDie(value,Modifier.padding(horizontal=4.dp).size(if(matchConnected)52.dp else 48.dp).graphicsLayer{
+     BGDie(value,Modifier.padding(horizontal=4.dp).size(if(matchConnected)60.dp else 56.dp).graphicsLayer{
       rotationX=if(idx%2==0)diceRotation else -diceRotation
       rotationY=diceRotation*.7f;rotationZ=diceRotation*.3f;cameraDistance=12f*density;scaleX=diceScale;scaleY=diceScale
      })
@@ -230,8 +230,8 @@ internal fun BackgammonGame(){
 @Composable
 private fun BGDie(value:Int,modifier:Modifier=Modifier){
  Box(modifier.clip(RoundedCornerShape(13.dp))
-  .background(Brush.linearGradient(listOf(Color(0xFFFFF8E8),Color(0xFFE6D7BC),Color(0xFF9C896B))))
-  .border(1.dp,Color(0xFFFFEBCB),RoundedCornerShape(13.dp))){
+  .background(Brush.linearGradient(listOf(Color.White,Color(0xFFFFF4D9),Color(0xFFD8C29A),Color(0xFF8E704B))))
+  .border(2.dp,Color(0xFFFFEBCB),RoundedCornerShape(13.dp))){
   Canvas(Modifier.fillMaxSize().padding(7.dp)){
    val r=size.minDimension*.075f
    val left=size.width*.25f;val centerX=size.width*.5f;val right=size.width*.75f
@@ -256,7 +256,7 @@ private fun BGBoard(
  onPointTap:(Int)->Unit,onBarTap:()->Unit
 ){
  BoxWithConstraints(Modifier.fillMaxWidth().padding(horizontal=2.dp)){
-  val boardHeight=(maxWidth*1.22f).coerceIn(350.dp,520.dp)
+  val boardHeight=(maxWidth*1.52f).coerceIn(480.dp,680.dp)
   Canvas(Modifier.fillMaxWidth().height(boardHeight).clip(RoundedCornerShape(23.dp))
    .pointerInput(state,selected,legal){detectTapGestures{tap->
     val w=size.width;val h=size.height;val x=tap.x/w;val y=tap.y/h
@@ -270,10 +270,10 @@ private fun BGBoard(
     }
    }}){
    val w=size.width;val h=size.height;val barL=w*.455f;val barR=w*.545f
-   drawRoundRect(brush=Brush.linearGradient(listOf(Color(0xFF17263B),Color(0xFF080D19),Color(0xFF241A37))),cornerRadius=androidx.compose.ui.geometry.CornerRadius(28f))
-   drawRoundRect(color=Color(0xFFB88A5D),topLeft=Offset(5f,5f),size=Size(w-10f,h-10f),cornerRadius=androidx.compose.ui.geometry.CornerRadius(25f),style=Stroke(3f))
-   drawRoundRect(brush=Brush.verticalGradient(listOf(Color(0xFF60452F),Color(0xFF241C22),Color(0xFF60452F))),topLeft=Offset(barL,7f),size=Size(barR-barL,h-14f),cornerRadius=androidx.compose.ui.geometry.CornerRadius(9f))
-   drawLine(Color(0xFFB88A5D),Offset(barL+5,h*.5f),Offset(barR-5,h*.5f),strokeWidth=2f)
+   drawRoundRect(brush=Brush.linearGradient(listOf(Color(0xFFB77B45),Color(0xFF694126),Color(0xFF3B261D),Color(0xFFB77B45))),cornerRadius=androidx.compose.ui.geometry.CornerRadius(28f))
+   drawRoundRect(color=Color(0xFFFFD18B),topLeft=Offset(5f,5f),size=Size(w-10f,h-10f),cornerRadius=androidx.compose.ui.geometry.CornerRadius(25f),style=Stroke(3f))
+   drawRoundRect(brush=Brush.verticalGradient(listOf(Color(0xFF9A6338),Color(0xFF5B351F),Color(0xFF9A6338))),topLeft=Offset(barL,7f),size=Size(barR-barL,h-14f),cornerRadius=androidx.compose.ui.geometry.CornerRadius(9f))
+   drawLine(Color(0xFFFFD18B),Offset(barL+5,h*.5f),Offset(barR-5,h*.5f),strokeWidth=2f)
    val leftW=barL-9f;val rightW=w-barR-9f
    fun centerX(col:Int):Float=if(col<6)5f+leftW/6f*(col+.5f) else barR+4f+rightW/6f*(col-6+.5f)
    fun drawPoint(idx:Int,col:Int,top:Boolean){
@@ -288,7 +288,7 @@ private fun BGBoard(
     if(top){path.moveTo(cx-cw*.43f,9f);path.lineTo(cx+cw*.43f,9f);path.lineTo(cx,h*.425f);path.close()}
     else{path.moveTo(cx-cw*.43f,h-9f);path.lineTo(cx+cw*.43f,h-9f);path.lineTo(cx,h*.575f);path.close()}
     val warm=idx%2==0
-    drawPath(path,if(warm)Brush.verticalGradient(listOf(Color(0xFFB86C55),Color(0xFF63394D)))else Brush.verticalGradient(listOf(Color(0xFF70BFC1),Color(0xFF244B68))))
+    drawPath(path,if(warm)Brush.verticalGradient(listOf(Color(0xFFFFD27A),Color(0xFFB56A32)))else Brush.verticalGradient(listOf(Color(0xFFF3E4C5),Color(0xFF9E815B))))
     val count=state.points[idx]
     if(count!=0){
      val light=count>0;val pieces=kotlin.math.abs(count).coerceAtMost(5)
@@ -296,9 +296,9 @@ private fun BGBoard(
      repeat(pieces){n->
       val cy=if(top)15f+r+n*(r*2f+3f) else h-15f-r-n*(r*2f+3f)
       val fill=if(light)Brush.radialGradient(listOf(Color(0xFFFFF9E8),Color(0xFFE6D4B0),Color(0xFF90734D)),center=Offset(cx-r*.25f,cy-r*.3f),radius=r*1.8f)
-       else Brush.radialGradient(listOf(Color(0xFF73849D),Color(0xFF202C43),Color(0xFF050812)),center=Offset(cx-r*.2f,cy-r*.3f),radius=r*1.8f)
+       else Brush.radialGradient(listOf(Color(0xFFFF716B),Color(0xFFE51F2A),Color(0xFF710D1B)),center=Offset(cx-r*.2f,cy-r*.3f),radius=r*1.8f)
       drawCircle(brush=fill,radius=r,center=Offset(cx,cy))
-      drawCircle(color=if(light)Color(0xFFFFE9C0)else Color(0xFF8DA4C4),radius=r,center=Offset(cx,cy),style=Stroke(1.7f))
+      drawCircle(color=if(light)Color(0xFFFFE9C0)else Color(0xFFFF9B91),radius=r,center=Offset(cx,cy),style=Stroke(1.7f))
       drawCircle(color=if(light)Color(0x66FFFFFF)else Color(0x557B9DC8),radius=r*.68f,center=Offset(cx,cy),style=Stroke(1f))
      }
      if(kotlin.math.abs(count)>5)drawCircle(Color(0xFFE7D8BC),r*.48f,Offset(cx,if(top)h*.40f else h*.60f))
