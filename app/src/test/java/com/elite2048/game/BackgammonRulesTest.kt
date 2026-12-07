@@ -83,6 +83,14 @@ class BackgammonRulesTest {
         assertTrue(bgAvailable(after).isNotEmpty())
     }
 
+    @Test fun whenOnlyOneOfTwoDiceCanBePlayedTheHigherDieIsRequired() {
+        val p=MutableList(24){0};p[0]=1;p[1]= -2
+        val s=BGState(p,turn=1,dice=listOf(1,6))
+        val moves=bgAvailable(s)
+        assertTrue(moves.isNotEmpty())
+        assertTrue(moves.all{it.die==6})
+    }
+
     @Test fun doublesCanBeUsedAsFourSeparateMoves() {
         val p=MutableList(24){0};p[0]=5
         var s=BGState(p,turn=1,dice=listOf(1,1,1,1))
