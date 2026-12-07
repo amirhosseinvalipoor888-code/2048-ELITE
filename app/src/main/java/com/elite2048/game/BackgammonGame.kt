@@ -26,6 +26,9 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -258,6 +261,11 @@ private fun BGBoard(
  state:BGState,selected:Int,legal:List<BGMove>,reverse:Boolean=false,
  onPointTap:(Int)->Unit,onBarTap:()->Unit
 ){
+ val glowTransition= rememberInfiniteTransition(label="board-target-glow")
+ val targetGlow by glowTransition.animateFloat(initialValue=.28f,targetValue=.82f,
+  animationSpec=infiniteRepeatable(animation=tween(780),repeatMode=RepeatMode.Reverse),label="target-glow")
+ val selectedPulse by glowTransition.animateFloat(initialValue=.96f,targetValue=1.055f,
+  animationSpec=infiniteRepeatable(animation=tween(620),repeatMode=RepeatMode.Reverse),label="selected-pulse")
  BoxWithConstraints(Modifier.fillMaxWidth().padding(horizontal=2.dp)){
   val boardHeight=(maxWidth*1.52f).coerceIn(480.dp,680.dp)
   Canvas(Modifier.fillMaxWidth().height(boardHeight).clip(RoundedCornerShape(23.dp))
@@ -301,8 +309,11 @@ private fun BGBoard(
     val isSelected=selected==idx
     val isTarget=legal.any{it.to==idx}
     if(isSelected||isTarget){
-     drawRoundRect(color=if(isSelected)Color(0x557A4DFF)else Color(0x335CEBD8),
+     val glowAlpha=if(isSelected).28f+targetGlow*.42f else targetGlow*.42f
+     drawRoundRect(color=if(isSelected)Color(0xFF9A75FF).copy(alpha=glowAlpha)else Color(0xFF5CEBD8).copy(alpha=glowAlpha),
       topLeft=Offset(cx-cw*.48f,if(top)7f else h*.5f+2f),size=Size(cw*.96f,h*.49f),cornerRadius=androidx.compose.ui.geometry.CornerRadius(8f))
+     if(isTarget)drawRoundRect(color=Color(0x995CEBD8).copy(alpha=targetGlow),
+      topLeft=Offset(cx-cw*.42f,if(top)10f else h*.5f+5f),size=Size(cw*.84f,h*.46f),cornerRadius=androidx.compose.ui.geometry.CornerRadius(7f),style=Stroke(2.2f))
     }
     val path=Path()
     if(top){path.moveTo(cx-cw*.43f,9f);path.lineTo(cx+cw*.43f,9f);path.lineTo(cx,h*.425f);path.close()}
@@ -312,7 +323,8 @@ private fun BGBoard(
     val count=state.points[idx]
     if(count!=0){
      val light=count>0;val pieces=kotlin.math.abs(count).coerceAtMost(5)
-     val r=(cw*.37f).coerceAtMost(h*.034f)
+     val baseR=(cw*.37f).coerceAtMost(h*.034f)
+     val r=baseR*(if(isSelected)selectedPulse else 1f)
      repeat(pieces){n->
       val cy=if(top)15f+r+n*(r*2f+3f) else h-15f-r-n*(r*2f+3f)
       val fill=if(light)Brush.radialGradient(listOf(Color(0xFFFFF9E8),Color(0xFFE6D4B0),Color(0xFF90734D)),center=Offset(cx-r*.25f,cy-r*.3f),radius=r*1.8f)
