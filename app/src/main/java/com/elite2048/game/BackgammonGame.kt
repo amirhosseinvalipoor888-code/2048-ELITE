@@ -384,7 +384,25 @@ private fun BGBoard(
     val end=pointLocation(move.to)
     val t=moveProgress.coerceIn(0f,1f)
     val eased=t*t*(3f-2f*t)
-    val p=Offset(start.x+(end.x-start.x)*eased,start.y+(end.y-start.y)*eased)
+    val isBearingOff=move.to==24||move.to== -2
+    val control=Offset((start.x+end.x)*.5f,
+     if(animatedSide==1)minOf(start.y,end.y)-h*.19f else maxOf(start.y,end.y)+h*.19f)
+    val p=if(isBearingOff){
+     val inv=1f-eased
+     Offset(inv*inv*start.x+2f*inv*eased*control.x+eased*eased*end.x,
+      inv*inv*start.y+2f*inv*eased*control.y+eased*eased*end.y)
+    }else Offset(start.x+(end.x-start.x)*eased,start.y+(end.y-start.y)*eased)
+    if(isBearingOff){
+     val trail=Path().apply{
+      moveTo(start.x,start.y)
+      quadraticTo(control.x,control.y,p.x,p.y)
+     }
+     drawPath(trail,Color(0xFFFFD98A).copy(alpha=(1f-eased)*.78f),
+      style=Stroke(width=4f*(1f-eased)+1f))
+     val halo=(1f-eased)*.72f
+     drawCircle(Color(0xFFFFD98A).copy(alpha=halo),w*.055f*(1f-eased*.45f),p)
+     drawCircle(Color.White.copy(alpha=halo),w*.025f*(1f-eased*.45f),p,style=Stroke(2f))
+    }
     val radius=minOf(w*.035f,12f)
     val light=animatedSide==1
     drawCircle(Color(0xAA050505),radius*1.22f,Offset(p.x+2f,p.y+3f))
